@@ -33,7 +33,7 @@ export function DashboardPlaceholderPage() {
         <div className="min-w-0">
           <span className="block text-xl font-bold leading-tight text-berry-900">Sweety</span>
           <span className="block truncate text-xs font-medium text-berry-500">
-            Phase 2B Session Workspace
+            Personal Glucose Workspace
           </span>
         </div>
       </div>
@@ -68,9 +68,8 @@ export function DashboardPlaceholderPage() {
               Hello, {user?.name || 'there'}.
             </h1>
             <p className="text-sm leading-relaxed text-rosewash-100/90">
-              Your HttpOnly cookie session is active. This temporary placeholder holds your
-              personal target settings until the full Sweety dashboard, readings log, reports, and
-              interactive glass droplet arrive in Phase 3.
+              Your private account is active. Review or adjust your personal fasting and after-meal
+              tracking ranges below while your full readings dashboard is on the way.
             </p>
           </div>
 

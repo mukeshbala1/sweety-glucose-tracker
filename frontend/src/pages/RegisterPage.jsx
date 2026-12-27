@@ -54,7 +54,7 @@ export function RegisterPage() {
     } else if (form.password.length < MIN_PASSWORD_LENGTH) {
       next.password = `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`;
     } else if (getUtf8ByteLength(form.password) > MAX_PASSWORD_BYTES) {
-      next.password = `Password must not exceed ${MAX_PASSWORD_BYTES} bytes.`;
+      next.password = 'Please choose a slightly shorter password.';
     }
 
     if (!form.confirmPassword) {
@@ -180,7 +180,7 @@ export function RegisterPage() {
           onChange={handleChange}
           autoComplete="new-password"
           placeholder="At least 8 characters"
-          hint="8+ characters (up to 72 UTF-8 bytes)."
+          hint="Use 8 or more characters."
           error={errors.password}
         />
 
