@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="dropGrad" x1="16" y1="6" x2="48" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#D61F3C" />
+      <stop offset="52%" stop-color="#C8102E" />
+      <stop offset="100%" stop-color="#8C0F2A" />
+    </linearGradient>
+  </defs>
+  <path
+    d="M32 6C32 6 12 28.4 12 41.2C12 51.6 20.95 59 32 59C43.05 59 52 51.6 52 41.2C52 28.4 32 6 32 6Z"
+    fill="url(#dropGrad)"
+  />
+  <path
+    d="M23 36C21.2 40.5 22.1 45.8 25.4 49"
+    stroke="rgba(255,247,247,0.78)"
+    stroke-width="3.2"
+    stroke-linecap="round"
+  />
+</svg>

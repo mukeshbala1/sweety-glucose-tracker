@@ -1,0 +1,42 @@
+:root {
+  /* Rose-white airy glass palette */
+  --sweety-bg-start: #fff7f7;
+  --sweety-bg-mid: #fdebef;
+  --sweety-bg-end: #fadde2;
+  --sweety-card-bg: rgba(255, 255, 255, 0.72);
+  --sweety-card-bg-strong: rgba(255, 255, 255, 0.84);
+  --sweety-card-border: rgba(255, 255, 255, 0.92);
+  --sweety-primary: #c8102e;
+  --sweety-bright: #d61f3c;
+  --sweety-crimson: #8c0f2a;
+  --sweety-text: #33101a;
+  --sweety-text-secondary: #7d4a56;
+  --sweety-text-subtle: #9b6c77;
+  --sweety-pending-ring: #f3cfd6;
+
+  /* Default glucose target ranges (editable per user in Phase 2+) */
+  --target-fasting-min: 80;
+  --target-fasting-max: 130;
+  --target-postmeal-min: 80;
+  --target-postmeal-max: 180;
+
+  /* Typography */
+  --font-sans: 'Manrope Variable', Manrope, system-ui, -apple-system, sans-serif;
+
+  /* Geometry & spacing (reference landscape tablet 1366 x 920, fluid 320px → 2560px+) */
+  --radius-card: 1.5rem;
+  --radius-panel: 1.75rem;
+  --touch-target: 2.75rem; /* 44px minimum touch target */
+  --shell-max-width: 105rem; /* 1680px cap for 2560px+ displays */
+  --gutter-x: clamp(0.875rem, 0.5rem + 1.8vw, 2.5rem);
+  --gutter-y: clamp(1rem, 0.75rem + 1vw, 1.875rem);
+  --grid-gap: clamp(0.875rem, 0.65rem + 0.9vw, 1.5rem);
+
+  /* Soft red-tinted glass shadows */
+  --shadow-glass: 0 18px 42px -18px rgba(140, 15, 42, 0.18),
+    0 4px 12px -4px rgba(200, 16, 46, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  --shadow-ruby: 0 6px 0 #700b21, 0 24px 48px -16px rgba(200, 16, 46, 0.42),
+    inset 0 1px 0 rgba(255, 224, 230, 0.35);
+  --shadow-report: 0 6px 0 #5c091b, 0 24px 52px -16px rgba(140, 15, 42, 0.48),
+    inset 0 1px 0 rgba(255, 220, 227, 0.25);
+}

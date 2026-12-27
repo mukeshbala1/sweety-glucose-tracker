@@ -1,0 +1,130 @@
+@import './styles/tokens.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    color: var(--sweety-text);
+    background-color: var(--sweety-bg-start);
+    scroll-behavior: smooth;
+    overflow-x: clip;
+  }
+
+  body {
+    min-height: 100dvh;
+    margin: 0;
+    color: var(--sweety-text);
+    background:
+      radial-gradient(circle at 14% 10%, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0) 44%),
+      radial-gradient(circle at 86% 18%, rgba(214, 31, 60, 0.08) 0%, rgba(214, 31, 60, 0) 42%),
+      radial-gradient(circle at 52% 96%, rgba(200, 16, 46, 0.1) 0%, rgba(200, 16, 46, 0) 48%),
+      linear-gradient(145deg, var(--sweety-bg-start) 0%, var(--sweety-bg-mid) 50%, var(--sweety-bg-end) 100%);
+    background-attachment: fixed;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: clip;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--sweety-primary);
+    outline-offset: 2px;
+    border-radius: 0.625rem;
+  }
+}
+
+@layer components {
+  .sweety-glass {
+    background: linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.82) 0%,
+      rgba(255, 247, 247, 0.66) 100%
+    );
+    border: 1px solid var(--sweety-card-border);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    @apply shadow-glass;
+  }
+
+  .sweety-card {
+    @apply sweety-glass rounded-card transition-all duration-150 ease-out;
+  }
+
+  .sweety-panel {
+    @apply sweety-glass rounded-panel;
+  }
+
+  .sweety-ruby-card {
+    @apply rounded-panel bg-sweety-ruby text-white border border-rosewash-100/25 shadow-ruby-3d;
+  }
+
+  .sweety-report-panel {
+    @apply rounded-panel bg-sweety-report text-white border border-rosewash-100/20 shadow-report-3d;
+  }
+
+  .sweety-bubble {
+    background: radial-gradient(
+      circle at 30% 25%,
+      rgba(255, 255, 255, 0.96) 0%,
+      rgba(255, 245, 247, 0.72) 60%,
+      rgba(250, 221, 226, 0.68) 100%
+    );
+    border: 1px solid rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    @apply rounded-bubble shadow-bubble;
+  }
+
+  .sweety-btn {
+    @apply inline-flex items-center justify-center gap-2 min-h-touch min-w-touch px-5 rounded-full font-semibold select-none transition-all duration-150 ease-out cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed;
+  }
+
+  .sweety-btn-primary {
+    @apply sweety-btn bg-sweety-ruby text-white shadow-btn-primary hover:brightness-105 active:translate-y-[2px] active:shadow-btn-primary-pressed;
+  }
+
+  .sweety-btn-glass {
+    @apply sweety-btn bg-white/85 text-berry-900 border border-white/95 shadow-btn-glass hover:bg-white active:translate-y-[2px] active:shadow-btn-glass-pressed;
+  }
+
+  .sweety-btn-white {
+    @apply sweety-btn bg-white text-ruby-600 shadow-btn-glass hover:bg-rosewash-50 active:translate-y-[2px] active:shadow-btn-glass-pressed;
+  }
+
+  .numeric-light {
+    font-family: var(--font-sans);
+    font-weight: 300;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.025em;
+  }
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0.75rem;
+  z-index: 50;
+  padding: 0.75rem 1.25rem;
+  border-radius: 9999px;
+  background: var(--sweety-primary);
+  color: #ffffff;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  left: 0.75rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
