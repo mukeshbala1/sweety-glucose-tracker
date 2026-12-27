@@ -11,44 +11,57 @@ Sweety uses a clean two-package monorepo structure:
 
 During local development, Vite proxies `/api/*` requests from `http://localhost:5173` to `http://localhost:5000` to keep client calls same-origin and avoid CORS friction.
 
-## 2. Database Schema (Planned — Phase 2)
+## 2. Database Schema (Implemented — Phase 2A)
+
+Implemented in [001_initial_schema.sql](file:///Users/mbala/Desktop/Sweety/backend/src/db/migrations/001_initial_schema.sql) and applied via the repeatable checksum-verified runner [migrate.js](file:///Users/mbala/Desktop/Sweety/backend/src/db/migrate.js).
+
+> **Important Disclaimer:** Personal glucose target ranges stored in `users` (`80–130` mg/dL fasting and `80–180` mg/dL post-meal by default) are **user-configured tracking preferences only, not personalized medical recommendations**. Users should follow guidance from a qualified healthcare professional.
 
 ### `users`
 | Column | Type | Constraints |
 |---|---|---|
 | `id` | `UUID` | `PRIMARY KEY DEFAULT gen_random_uuid()` |
-| `name` | `VARCHAR(100)` | `NOT NULL` |
-| `email` | `VARCHAR(255)` | `UNIQUE NOT NULL` (stored lowercased) |
-| `password_hash` | `TEXT` | `NOT NULL` (`bcrypt`, configurable rounds) |
+| `name` | `VARCHAR(100)` | `NOT NULL`, non-blank check (`char_length(btrim(name)) > 0`) |
+| `email` | `VARCHAR(255)` | `UNIQUE NOT NULL`, normalized check (`email = lower(btrim(email))`) |
+| `password_hash` | `TEXT` | `NOT NULL`, non-blank check (`bcrypt` hash) |
 | `target_fasting_min` | `INTEGER` | `NOT NULL DEFAULT 80 CHECK (target_fasting_min BETWEEN 40 AND 200)` |
-| `target_fasting_max` | `INTEGER` | `NOT NULL DEFAULT 130 CHECK (target_fasting_max BETWEEN 60 AND 400 AND target_fasting_max > target_fasting_min)` |
+| `target_fasting_max` | `INTEGER` | `NOT NULL DEFAULT 130 CHECK (target_fasting_max BETWEEN 60 AND 400)` |
 | `target_postmeal_min` | `INTEGER` | `NOT NULL DEFAULT 80 CHECK (target_postmeal_min BETWEEN 40 AND 200)` |
-| `target_postmeal_max` | `INTEGER` | `NOT NULL DEFAULT 180 CHECK (target_postmeal_max BETWEEN 60 AND 400 AND target_postmeal_max > target_postmeal_min)` |
+| `target_postmeal_max` | `INTEGER` | `NOT NULL DEFAULT 180 CHECK (target_postmeal_max BETWEEN 60 AND 400)` |
 | `created_at` | `TIMESTAMPTZ` | `NOT NULL DEFAULT NOW()` |
-| `updated_at` | `TIMESTAMPTZ` | `NOT NULL DEFAULT NOW()` |
+| `updated_at` | `TIMESTAMPTZ` | `NOT NULL DEFAULT NOW()` (auto-maintained by trigger) |
 
-> Storing target ranges on `users` keeps the default targets (`80–130` fasting, `80–180` after meals) editable per user in Phase 2/3 without breaking existing readings.
+Additional table checks enforce `target_fasting_min < target_fasting_max` and `target_postmeal_min < target_postmeal_max`.
 
 ### `glucose_readings`
 | Column | Type | Constraints |
 |---|---|---|
 | `id` | `UUID` | `PRIMARY KEY DEFAULT gen_random_uuid()` |
 | `user_id` | `UUID` | `NOT NULL REFERENCES users(id) ON DELETE CASCADE` |
-| `reading_date` | `DATE` | `NOT NULL` (no future dates allowed) |
-| `slot` | `TEXT` | `NOT NULL CHECK (slot IN ('morning_fasting', 'after_breakfast', 'after_lunch', 'after_dinner'))` |
+| `reading_date` | `DATE` | `NOT NULL` |
+| `slot` | `VARCHAR(20)` | `NOT NULL CHECK (slot IN ('morning_fasting', 'after_breakfast', 'after_lunch', 'after_dinner'))` |
 | `value_mg_dl` | `INTEGER` | `NOT NULL CHECK (value_mg_dl BETWEEN 40 AND 600)` |
 | `notes` | `VARCHAR(280)` | `NULL` |
 | `created_at` | `TIMESTAMPTZ` | `NOT NULL DEFAULT NOW()` |
-| `updated_at` | `TIMESTAMPTZ` | `NOT NULL DEFAULT NOW()` |
+| `updated_at` | `TIMESTAMPTZ` | `NOT NULL DEFAULT NOW()` (auto-maintained by trigger) |
 
-**Integrity & Indexing**
+**Integrity, Tracking & Indexing**
+- `schema_migrations (filename PK, checksum, applied_at)` tracks applied SQL migrations transactionally and detects accidental edits to already-applied files.
 - `UNIQUE (user_id, reading_date, slot)` prevents duplicate slots per user per day at the database level.
-- Composite index `idx_readings_user_date ON glucose_readings (user_id, reading_date DESC)` optimizes daily, month-to-date, and previous calendar month queries.
+- `idx_readings_user_date ON glucose_readings (user_id, reading_date DESC)` optimizes daily, month-to-date, and previous calendar month queries.
+- `idx_readings_user_slot_date ON glucose_readings (user_id, slot, reading_date DESC)` optimizes average-by-time-of-day report queries.
+
+### Timezone & Future-Date Validation Strategy (for Phase 3 API)
+- `reading_date` is stored as a calendar `DATE` (never a timestamp) so readings never shift across days when viewed in different timezones.
+- The backend validates `APP_TIMEZONE` as a valid IANA timezone identifier (e.g. `Asia/Kolkata`, defaulting to `UTC` if omitted).
+- When validating incoming readings in Phase 3, the API will compute "today" in the configured timezone using `Intl.DateTimeFormat('en-CA', { timeZone })` (`YYYY-MM-DD`) and reject any `reading_date > today` with `400 Bad Request`.
+- Future-date checks live in the API layer rather than a static DB `CHECK (reading_date <= CURRENT_DATE)` so server UTC vs. user local calendar dates never falsely reject a valid evening reading (and existing rows remain valid across restore/replay).
 
 ## 3. REST API Contract (Planned — Phases 2–3)
 
-### Implemented in Phase 1
-- `GET /api/health` — Returns service status, environment, timestamp, and uptime.
+### Implemented (Phases 1–2A)
+- `GET /api/health` — Liveness probe returning service status, environment, timestamp, and uptime.
+- `GET /api/health/ready` — Readiness probe verifying PostgreSQL connectivity (`200` ready / `503` degraded, no credentials leaked).
 
 ### Authentication & User Preferences (Phase 2)
 - `POST /api/auth/register` — Creates user account, hashes password with `bcrypt`, returns JWT + safe user profile (including default target ranges).
@@ -109,7 +122,8 @@ During local development, Vite proxies `/api/*` requests from `http://localhost:
 
 ## 6. Phased Delivery Plan
 
-1. **Phase 1 (Current):** Project foundation, folder structure, dependencies, rose-white glass design tokens, Manrope font, responsive layout shell, Express `/api/health`, Vite proxy, `.gitignore`, tests, docs, Git init.
-2. **Phase 2:** PostgreSQL connection pool, schema migrations (including per-user target ranges), seed script, `bcrypt` + JWT authentication & target-settings endpoints, responsive Login/Register views.
-3. **Phase 3:** Readings CRUD API + validation, Reports aggregation API, full Sweety Overview dashboard (top bar KPIs, ruby latest-reading card + scale, Today list, 4-segment glossy ring + corner bubbles, 3D glass drop with ~140-particle disintegration/re-form effect, floating pill nav, crimson Report panel with Recharts daily-average bar chart), Readings & Reports views.
-4. **Phase 4:** Comprehensive Vitest/Supertest/RTL test suite, responsive QA pass (320px–2560px, portrait/landscape), accessibility polish, final documentation.
+1. **Phase 1 (Complete):** Project foundation, folder structure, dependencies, rose-white glass design tokens, Manrope font, responsive layout shell, Express `/api/health`, Vite proxy, `.gitignore`, tests, docs, initial Git commit.
+2. **Phase 2A (Complete):** PostgreSQL connection pool (`pg`), optional Docker Compose configuration, readiness endpoint (`/api/health/ready`), versioned SQL migrations + checksum-verified runner, idempotent synthetic demo seed script, isolated `_test` database integration tests.
+3. **Phase 2B (Next):** `bcrypt` + JWT authentication endpoints, auth middleware, per-user target-settings endpoint, responsive Login/Register views.
+4. **Phase 3:** Readings CRUD API + validation, Reports aggregation API, full Sweety Overview dashboard (top bar KPIs, ruby latest-reading card + scale, Today list, 4-segment glossy ring + corner bubbles, 3D glass drop with ~140-particle disintegration/re-form effect, floating pill nav, crimson Report panel with Recharts daily-average bar chart), Readings & Reports views.
+5. **Phase 4:** Comprehensive Vitest/Supertest/RTL test suite, responsive QA pass (320px–2560px, portrait/landscape), accessibility polish, final documentation.

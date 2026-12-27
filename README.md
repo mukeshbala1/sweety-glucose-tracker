@@ -2,7 +2,7 @@
 
 Sweety is an airy, soft-glass, accessible full-stack blood glucose tracking web application built for the **Kenpath Junior Full Stack Developer** assessment.
 
-> **Current Status:** **Phase 1 — Project Foundation** is complete. Full dashboard UI, authentication, PostgreSQL schema, per-user target settings, particle droplet interaction, and CRUD/reporting endpoints are planned for subsequent phases (see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)).
+> **Current Status:** **Phase 2A — PostgreSQL Database Foundation** is complete. JWT authentication, Login/Register views, readings CRUD endpoints, reporting endpoints, and the full dashboard UI are planned for subsequent phases (see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)).
 
 ## Tech Stack
 
@@ -32,17 +32,24 @@ Sweety/
 │   └── vite.config.js         # Includes /api proxy to backend
 ├── backend/                   # Express REST API
 │   ├── src/
-│   │   ├── config/            # Environment parsing
+│   │   ├── config/            # Environment & timezone parsing
+│   │   ├── db/
+│   │   │   ├── migrations/    # Versioned SQL migrations (001_initial_schema.sql)
+│   │   │   ├── health.js      # PostgreSQL connectivity check
+│   │   │   ├── migrate.js     # Repeatable checksum-verified migration runner
+│   │   │   ├── pool.js        # Environment-based pg.Pool factory
+│   │   │   └── seed.js        # Idempotent synthetic demo seed script
 │   │   ├── middleware/        # 404 & global error handler
-│   │   ├── routes/            # /api router & /api/health endpoint
-│   │   ├── test/              # Supertest API tests
+│   │   ├── routes/            # /api router, /api/health & /api/health/ready
+│   │   ├── test/              # Supertest & isolated PostgreSQL integration tests
 │   │   ├── app.js             # Express app factory (testable)
 │   │   └── server.js          # HTTP listener & graceful shutdown
 │   ├── .env.example
 │   ├── package.json
 │   └── vitest.config.js
 ├── docs/
-│   └── ARCHITECTURE.md        # Schema, API contract, security & UI architecture
+│   └── ARCHITECTURE.md        # Schema, API contract, timezone, security & UI plan
+├── docker-compose.yml         # Optional reproducible PostgreSQL 16 service
 ├── .editorconfig
 ├── .gitignore
 ├── package.json               # Root convenience scripts
@@ -71,9 +78,43 @@ cp backend/.env.example backend/.env
 cp frontend/.env.example frontend/.env
 ```
 
-See `backend/.env.example` and `frontend/.env.example` for documented variables.
+Update `backend/.env` with your local `DATABASE_URL`, `TEST_DATABASE_URL`, `APP_TIMEZONE` (e.g. `Asia/Kolkata`), and `DEMO_SEED_PASSWORD`.
 
-### 3. Run in Development
+### 3. Set Up PostgreSQL
+
+**Option A — Local Native PostgreSQL 16 (verified on this machine)**
+
+Create separate development and isolated test databases:
+
+```bash
+createdb -h localhost -p 5432 -U postgres sweety
+createdb -h localhost -p 5432 -U postgres sweety_test
+```
+
+**Option B — Docker Compose (requires Docker Desktop / daemon running)**
+
+```bash
+# Ensure POSTGRES_DB, POSTGRES_USER, and POSTGRES_PASSWORD are set in your shell or .env
+docker compose --env-file backend/.env up -d
+```
+
+### 4. Run Migrations & Seed Demo Data
+
+```bash
+# Apply pending SQL migrations (safe to re-run)
+npm run db:migrate
+
+# Inspect migration status
+npm run db:status
+
+# Seed synthetic demo user & readings across previous + current calendar month
+# Requires DEMO_SEED_PASSWORD in backend/.env (idempotent)
+npm run db:seed
+```
+
+> **Note:** Seeded data is 100% synthetic (never real patient data). User-configured glucose target ranges (default `80–130` mg/dL fasting, `80–180` mg/dL post-meal) are **tracking preferences only, not personalized medical recommendations**.
+
+### 5. Run in Development
 
 Start the backend and frontend in separate terminals:
 
@@ -85,19 +126,20 @@ npm run dev:backend
 npm run dev:frontend
 ```
 
-Verify the backend health endpoint:
+Verify liveness and database readiness:
 
 ```bash
 curl http://localhost:5000/api/health
+curl http://localhost:5000/api/health/ready
 ```
 
-### 4. Build & Test
+### 6. Build & Test
 
 ```bash
 # Production frontend build
 npm run build
 
-# Run backend and frontend tests
+# Run backend tests (includes DB integration tests when TEST_DATABASE_URL ends with _test)
 npm test
 ```
 
