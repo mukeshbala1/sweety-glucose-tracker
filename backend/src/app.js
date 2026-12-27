@@ -1,14 +1,19 @@
 import express from 'express';
+import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
 import { env } from './config/env.js';
-import apiRoutes from './routes/index.js';
+import { createApiRouter } from './routes/index.js';
 import { notFound } from './middleware/notFound.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
-export function createApp() {
+export function createApp({ dbPool, authRateLimiter } = {}) {
   const app = express();
+
+  if (dbPool) {
+    app.locals.dbPool = dbPool;
+  }
 
   app.disable('x-powered-by');
   app.use(helmet());
@@ -25,6 +30,8 @@ export function createApp() {
         return callback(corsError);
       },
       credentials: true,
+      allowedHeaders: ['Content-Type', 'X-CSRF-Token'],
+      methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     }),
   );
 
@@ -32,10 +39,11 @@ export function createApp() {
     app.use(morgan(env.nodeEnv === 'production' ? 'combined' : 'dev'));
   }
 
+  app.use(cookieParser());
   app.use(express.json({ limit: '100kb' }));
   app.use(express.urlencoded({ extended: false, limit: '100kb' }));
 
-  app.use('/api', apiRoutes);
+  app.use('/api', createApiRouter({ authRateLimiter }));
 
   app.use(notFound);
   app.use(errorHandler);

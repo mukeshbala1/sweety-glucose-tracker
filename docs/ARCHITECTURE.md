@@ -9,7 +9,7 @@ Sweety uses a clean two-package monorepo structure:
 - **`frontend/`**: React 18 + Vite SPA with Tailwind CSS, bundled **Manrope** variable font, Framer Motion, Recharts, and Lucide React.
 - **`backend/`**: Node.js + Express REST API (ES Modules) with Helmet, CORS allowlisting, structured error handling, PostgreSQL (`pg`), JWT, and `bcrypt`.
 
-During local development, Vite proxies `/api/*` requests from `http://localhost:5173` to `http://localhost:5000` to keep client calls same-origin and avoid CORS friction.
+During local development, Vite proxies `/api/*` requests from `http://localhost:5173` to `http://localhost:5001` (avoiding macOS AirPlay Receiver on port `5000`) to keep client calls same-origin and avoid CORS friction.
 
 ## 2. Database Schema (Implemented — Phase 2A)
 
@@ -63,11 +63,12 @@ Additional table checks enforce `target_fasting_min < target_fasting_max` and `t
 - `GET /api/health` — Liveness probe returning service status, environment, timestamp, and uptime.
 - `GET /api/health/ready` — Readiness probe verifying PostgreSQL connectivity (`200` ready / `503` degraded, no credentials leaked).
 
-### Authentication & User Preferences (Phase 2)
-- `POST /api/auth/register` — Creates user account, hashes password with `bcrypt`, returns JWT + safe user profile (including default target ranges).
-- `POST /api/auth/login` — Verifies credentials, returns JWT + safe user profile.
-- `GET /api/auth/me` — Returns the authenticated user's profile and target ranges (protected).
-- `PATCH /api/users/targets` — Updates the authenticated user's fasting & post-meal target ranges (protected).
+### Authentication & User Preferences (Implemented — Phase 2B)
+- `POST /api/auth/register` — Creates user account (normalized email, bcrypt hash, 72-byte UTF-8 check, race-safe `409` duplicate email), sets HttpOnly JWT cookie + readable CSRF cookie, returns safe user profile.
+- `POST /api/auth/login` — Rate-limited credential check with timing-equalized bcrypt verification and generic `401` invalid credentials message; sets HttpOnly JWT cookie + CSRF cookie.
+- `GET /api/auth/me` — Protected session restore endpoint; derives `req.user.id` strictly from verified HS256 JWT cookie and ensures CSRF cookie is present.
+- `POST /api/auth/logout` — CSRF-verified logout clearing both auth and CSRF cookies.
+- `PATCH /api/users/targets` — Protected & CSRF-verified update for the authenticated user's fasting (`40–200` / `60–400`, `min < max`) and post-meal (`40–200` / `60–400`, `min < max`) tracking targets, strictly scoped to `req.user.id`.
 
 ### Glucose Readings (Phase 3 — Protected, strictly scoped by `req.user.id`)
 - `GET /api/readings?date=YYYY-MM-DD` or `?from=YYYY-MM-DD&to=YYYY-MM-DD`
@@ -81,17 +82,18 @@ Additional table checks enforce `target_fasting_min < target_fasting_max` and `t
 
 ## 4. Security & Validation Strategy
 
-- Passwords hashed with `bcrypt` (`BCRYPT_SALT_ROUNDS`, default `12`).
-- JWT signed with `JWT_SECRET` (never hardcoded; required in env).
-- Every reading/report query includes `WHERE user_id = $1` derived from the verified JWT payload, never from request body/params.
-- Both frontend and backend validate:
-  - `value_mg_dl` is an integer between `40` and `600`.
-  - `reading_date` is valid `YYYY-MM-DD` and not in the future.
-  - `slot` is one of the 4 allowed slots and not duplicated for that user + date.
-  - User target range bounds remain strictly ordered (`min < max`) within safe limits.
-- Parameterized SQL queries via `pg` prevent SQL injection.
-- `helmet`, `cors` allowlist, and JSON payload size limits (`100kb`) enabled by default.
-- Error handler masks internal details in production.
+- **Password hashing:** `bcrypt` `6.x` (`BCRYPT_SALT_ROUNDS`, default `12`); passwords > `72` UTF-8 bytes are explicitly rejected before hashing.
+- **JWT in HttpOnly cookies (no `localStorage`/`sessionStorage`):**
+  - Signed with `HS256`, `issuer: 'sweety-api'`, `audience: 'sweety-web'`, `subject: user.id`, and configured `JWT_EXPIRES_IN`.
+  - Stored in `sweety_auth` with `HttpOnly`, `SameSite=Lax`, `Path=/`, and `Secure` automatically enabled in production.
+  - Verified strictly with `algorithms: ['HS256']`, issuer/audience validation, and DB existence check; expired and tampered tokens return `401`.
+- **CSRF protection (double-submit cookie + Origin check):**
+  - `sweety_csrf` cookie is issued alongside `sweety_auth`.
+  - State-changing authenticated routes (`PATCH /api/users/targets`, `POST /api/auth/logout`) require a matching `X-CSRF-Token` header verified via `crypto.timingSafeEqual` plus Origin allowlist validation when `Origin` is present.
+- **Authentication rate limiting:** `express-rate-limit` guards `/api/auth/login` and `/api/auth/register` (`AUTH_RATE_LIMIT_MAX` / `AUTH_RATE_LIMIT_WINDOW_MS`, returning `429`).
+- **Strict user isolation:** Every user-scoped query derives `userId` exclusively from `req.user.id` (verified JWT `sub`), ignoring any client-supplied `userId`.
+- **Planned reading validation (Phase 3):** Both frontend and backend enforce integer `value_mg_dl` between `40` and `600`, valid non-future `reading_date` (`APP_TIMEZONE`), and unique `(user_id, reading_date, slot)`.
+- **Hardening:** Parameterized SQL via `pg`, `helmet`, credentialed CORS allowlist (`X-CSRF-Token` allowed), `100kb` JSON body limit, and masked production errors.
 
 ## 5. Responsive UI & Design System Architecture
 
@@ -122,8 +124,8 @@ Additional table checks enforce `target_fasting_min < target_fasting_max` and `t
 
 ## 6. Phased Delivery Plan
 
-1. **Phase 1 (Complete):** Project foundation, folder structure, dependencies, rose-white glass design tokens, Manrope font, responsive layout shell, Express `/api/health`, Vite proxy, `.gitignore`, tests, docs, initial Git commit.
-2. **Phase 2A (Complete):** PostgreSQL connection pool (`pg`), optional Docker Compose configuration, readiness endpoint (`/api/health/ready`), versioned SQL migrations + checksum-verified runner, idempotent synthetic demo seed script, isolated `_test` database integration tests.
-3. **Phase 2B (Next):** `bcrypt` + JWT authentication endpoints, auth middleware, per-user target-settings endpoint, responsive Login/Register views.
-4. **Phase 3:** Readings CRUD API + validation, Reports aggregation API, full Sweety Overview dashboard (top bar KPIs, ruby latest-reading card + scale, Today list, 4-segment glossy ring + corner bubbles, 3D glass drop with ~140-particle disintegration/re-form effect, floating pill nav, crimson Report panel with Recharts daily-average bar chart), Readings & Reports views.
+1. **Phase 1 (Complete):** Project foundation, folder structure, dependencies, rose-white glass design tokens, Manrope font, responsive layout shell, Express `/api/health`, Vite proxy, `.gitignore`, tests, docs, initial Git commit (`ff01ee6`).
+2. **Phase 2A (Complete):** PostgreSQL connection pool (`pg`), optional Docker Compose configuration, readiness endpoint (`/api/health/ready`), versioned SQL migrations + checksum-verified runner, idempotent synthetic demo seed script, isolated `_test` database integration tests (`df78d9f`).
+3. **Phase 2B (Complete):** `bcrypt` `6.x` + HttpOnly JWT cookie authentication, CSRF double-submit protection, rate limiting, `PATCH /api/users/targets`, responsive split-screen Login/Register pages, AuthContext + route guards, personal target settings placeholder dashboard, comprehensive backend/frontend tests.
+4. **Phase 3 (Next):** Readings CRUD API + validation, Reports aggregation API, full Sweety Overview dashboard (top bar KPIs, ruby latest-reading card + scale, Today list, 4-segment glossy ring + corner bubbles, 3D glass drop with ~140-particle disintegration/re-form effect, floating pill nav, crimson Report panel with Recharts daily-average bar chart), Readings & Reports views.
 5. **Phase 4:** Comprehensive Vitest/Supertest/RTL test suite, responsive QA pass (320px–2560px, portrait/landscape), accessibility polish, final documentation.

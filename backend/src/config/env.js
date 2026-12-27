@@ -34,7 +34,7 @@ const parseTimeZone = (value) => {
 
 export const env = Object.freeze({
   nodeEnv: process.env.NODE_ENV || 'development',
-  port: parsePositiveInt(process.env.PORT, 5000),
+  port: parsePositiveInt(process.env.PORT, 5001),
   appName: process.env.APP_NAME || 'Sweety API',
   appTimezone: parseTimeZone(process.env.APP_TIMEZONE),
   corsOrigins: parseOrigins(process.env.CORS_ORIGIN),
@@ -45,6 +45,13 @@ export const env = Object.freeze({
   dbIdleTimeoutMs: parsePositiveInt(process.env.DB_IDLE_TIMEOUT_MS, 30000),
   dbConnectionTimeoutMs: parsePositiveInt(process.env.DB_CONNECTION_TIMEOUT_MS, 5000),
   bcryptSaltRounds: parsePositiveInt(process.env.BCRYPT_SALT_ROUNDS, 12),
+  jwtSecret: process.env.JWT_SECRET || '',
+  jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
+  authCookieName: process.env.AUTH_COOKIE_NAME || 'sweety_auth',
+  csrfCookieName: process.env.CSRF_COOKIE_NAME || 'sweety_csrf',
+  authCookieMaxAgeMs: parsePositiveInt(process.env.AUTH_COOKIE_MAX_AGE_MS, 7 * 24 * 60 * 60 * 1000),
+  authRateLimitMax: parsePositiveInt(process.env.AUTH_RATE_LIMIT_MAX, 20),
+  authRateLimitWindowMs: parsePositiveInt(process.env.AUTH_RATE_LIMIT_WINDOW_MS, 15 * 60 * 1000),
 });
 
 export const isProduction = env.nodeEnv === 'production';

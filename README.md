@@ -2,7 +2,7 @@
 
 Sweety is an airy, soft-glass, accessible full-stack blood glucose tracking web application built for the **Kenpath Junior Full Stack Developer** assessment.
 
-> **Current Status:** **Phase 2A — PostgreSQL Database Foundation** is complete. JWT authentication, Login/Register views, readings CRUD endpoints, reporting endpoints, and the full dashboard UI are planned for subsequent phases (see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)).
+> **Current Status:** **Phase 2B — Authentication & User Preferences** is complete. Glucose readings CRUD APIs, reports APIs, the full dashboard, and the blood droplet particle animation are planned for Phase 3 (see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)).
 
 ## Tech Stack
 
@@ -110,7 +110,17 @@ npm run db:status
 # Seed synthetic demo user & readings across previous + current calendar month
 # Requires DEMO_SEED_PASSWORD in backend/.env (idempotent)
 npm run db:seed
+
+# Development-only: reset ONLY the demo user's password hash (preserves all readings)
+npm --prefix backend run db:reset-demo-password
 ```
+
+### 4b. Cookie-Based Authentication & Demo Sign-In
+
+- Sweety stores signed HS256 JWTs in **HttpOnly cookies** (`sweety_auth`, `SameSite=Lax`, `Secure` in production) — never in `localStorage` or `sessionStorage`.
+- State-changing authenticated endpoints (`PATCH /api/users/targets`, `POST /api/auth/logout`) enforce double-submit **CSRF protection** via the `sweety_csrf` cookie paired with the `X-CSRF-Token` request header (attached automatically by `frontend/src/lib/api.js`).
+- Auth endpoints (`POST /api/auth/login`, `POST /api/auth/register`) are rate-limited (`AUTH_RATE_LIMIT_MAX` / `AUTH_RATE_LIMIT_WINDOW_MS`).
+- After running `db:seed` (or `db:reset-demo-password`), sign in locally using the `DEMO_SEED_EMAIL` and `DEMO_SEED_PASSWORD` configured in your own untracked `backend/.env` (never commit real passwords).
 
 > **Note:** Seeded data is 100% synthetic (never real patient data). User-configured glucose target ranges (default `80–130` mg/dL fasting, `80–180` mg/dL post-meal) are **tracking preferences only, not personalized medical recommendations**.
 
@@ -119,18 +129,18 @@ npm run db:seed
 Start the backend and frontend in separate terminals:
 
 ```bash
-# Terminal 1 — Express API (http://localhost:5000)
+# Terminal 1 — Express API (http://localhost:5001 — avoids macOS AirPlay on :5000)
 npm run dev:backend
 
-# Terminal 2 — Vite React App (http://localhost:5173, proxies /api → :5000)
+# Terminal 2 — Vite React App (http://localhost:5173, proxies /api → :5001)
 npm run dev:frontend
 ```
 
 Verify liveness and database readiness:
 
 ```bash
-curl http://localhost:5000/api/health
-curl http://localhost:5000/api/health/ready
+curl http://localhost:5001/api/health
+curl http://localhost:5001/api/health/ready
 ```
 
 ### 6. Build & Test
