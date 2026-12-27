@@ -70,11 +70,38 @@ Additional table checks enforce `target_fasting_min < target_fasting_max` and `t
 - `POST /api/auth/logout` — CSRF-verified logout clearing both auth and CSRF cookies.
 - `PATCH /api/users/targets` — Protected & CSRF-verified update for the authenticated user's fasting (`40–200` / `60–400`, `min < max`) and post-meal (`40–200` / `60–400`, `min < max`) tracking targets, strictly scoped to `req.user.id`.
 
-### Glucose Readings (Phase 3 — Protected, strictly scoped by `req.user.id`)
-- `GET /api/readings?date=YYYY-MM-DD` or `?from=YYYY-MM-DD&to=YYYY-MM-DD`
-- `POST /api/readings` — Creates a reading (`40–600` integer, no future dates, unique slot).
-- `PUT /api/readings/:id` — Updates a reading owned by the authenticated user.
-- `DELETE /api/readings/:id` — Deletes a reading owned by the authenticated user.
+### Glucose Readings CRUD API (Implemented — Phase 3A)
+All endpoints require `requireAuth` (HttpOnly JWT cookie); `POST`, `PUT`, and `DELETE` also require `requireCsrf` (`X-CSRF-Token` matching `sweety_csrf`). Every query is scoped strictly by `WHERE user_id = $1` using `req.user.id` derived from the verified JWT. Nonexistent or other users' reading IDs return `404`.
+
+| Method | Endpoint | Body / Query | Success Response | Error Codes |
+|---|---|---|---|---|
+| `GET` | `/api/readings?date=YYYY-MM-DD` | Valid calendar date | `200 { success, readings[], count }` (ordered by slot) | `400 INVALID_QUERY`, `401` |
+| `GET` | `/api/readings?from=YYYY-MM-DD&to=YYYY-MM-DD` | Both valid, `from <= to` | `200 { success, readings[], count }` (`date DESC`, slot order) | `400 INVALID_QUERY`, `401` |
+| `GET` | `/api/readings/:id` | UUID path param | `200 { success, reading }` | `400 INVALID_READING_ID`, `401`, `404` |
+| `POST` | `/api/readings` | `{ readingDate, slot, valueMgDl, notes? }` | `201 { success, reading }` | `400 VALIDATION_ERROR`, `401`, `403`, `409 SLOT_ALREADY_EXISTS` |
+| `PUT` | `/api/readings/:id` | `{ readingDate, slot, valueMgDl, notes? }` | `200 { success, reading }` | `400`, `401`, `403`, `404`, `409 SLOT_ALREADY_EXISTS` |
+| `DELETE` | `/api/readings/:id` | UUID path param | `200 { success, deletedId }` | `400 INVALID_READING_ID`, `401`, `403`, `404` |
+
+**Reading object shape:**
+```json
+{
+  "id": "uuid",
+  "readingDate": "2026-12-27",
+  "slot": "morning_fasting",
+  "valueMgDl": 105,
+  "notes": "Before breakfast",
+  "createdAt": "2026-12-27T02:30:00.000Z",
+  "updatedAt": "2026-12-27T02:30:00.000Z"
+}
+```
+
+**Validation & Timezone Decisions:**
+- `reading_date` is queried via `to_char(reading_date, 'YYYY-MM-DD')` so `pg` never converts a calendar `DATE` into a timezone-shifted JavaScript `Date`.
+- Future dates are rejected against "today" in `APP_TIMEZONE` (`Asia/Kolkata` locally) computed via `Intl.DateTimeFormat('en-CA', { timeZone })`.
+- `valueMgDl` must be a strict whole number (`40–600` inclusive; decimals like `120.5` are rejected).
+- `slot` must be one of `morning_fasting`, `after_breakfast`, `after_lunch`, `after_dinner` (max 4 readings per user per day, enforced by `UNIQUE (user_id, reading_date, slot)`).
+- Concurrent duplicate inserts/updates catch PostgreSQL `23505` and return a friendly `409 SLOT_ALREADY_EXISTS`.
+- Optional `notes` are trimmed, empty strings stored as `null`, and capped at `280` characters.
 
 ### Reports (Phase 3 — Protected)
 - `GET /api/reports/summary?period=daily|mtd|previous_month&date=YYYY-MM-DD`
@@ -126,6 +153,7 @@ Additional table checks enforce `target_fasting_min < target_fasting_max` and `t
 
 1. **Phase 1 (Complete):** Project foundation, folder structure, dependencies, rose-white glass design tokens, Manrope font, responsive layout shell, Express `/api/health`, Vite proxy, `.gitignore`, tests, docs, initial Git commit (`ff01ee6`).
 2. **Phase 2A (Complete):** PostgreSQL connection pool (`pg`), optional Docker Compose configuration, readiness endpoint (`/api/health/ready`), versioned SQL migrations + checksum-verified runner, idempotent synthetic demo seed script, isolated `_test` database integration tests (`df78d9f`).
-3. **Phase 2B (Complete):** `bcrypt` `6.x` + HttpOnly JWT cookie authentication, CSRF double-submit protection, rate limiting, `PATCH /api/users/targets`, responsive split-screen Login/Register pages, AuthContext + route guards, personal target settings placeholder dashboard, comprehensive backend/frontend tests.
-4. **Phase 3 (Next):** Readings CRUD API + validation, Reports aggregation API, full Sweety Overview dashboard (top bar KPIs, ruby latest-reading card + scale, Today list, 4-segment glossy ring + corner bubbles, 3D glass drop with ~140-particle disintegration/re-form effect, floating pill nav, crimson Report panel with Recharts daily-average bar chart), Readings & Reports views.
-5. **Phase 4:** Comprehensive Vitest/Supertest/RTL test suite, responsive QA pass (320px–2560px, portrait/landscape), accessibility polish, final documentation.
+3. **Phase 2B (Complete):** `bcrypt` `6.x` + HttpOnly JWT cookie authentication, CSRF double-submit protection, rate limiting, `PATCH /api/users/targets`, responsive split-screen Login/Register pages, AuthContext + route guards, personal target settings placeholder dashboard, comprehensive backend/frontend tests (`c3020fa`).
+4. **Phase 3A (Complete):** Protected Glucose Readings CRUD API (`/api/readings`) with strict integer/calendar/timezone validation, CSRF, concurrency-safe `409` handling, two-user isolation, and `sweety_test` integration suite.
+5. **Phase 3B (Next):** Reports aggregation API, full Sweety Overview dashboard (top bar KPIs, ruby latest-reading card + scale, Today list, 4-segment glossy ring + corner bubbles, 3D glass drop with ~140-particle disintegration/re-form effect, floating pill nav, crimson Report panel with Recharts daily-average bar chart), Readings & Reports views.
+6. **Phase 4:** Comprehensive Vitest/Supertest/RTL test suite, responsive QA pass (320px–2560px, portrait/landscape), accessibility polish, final documentation.

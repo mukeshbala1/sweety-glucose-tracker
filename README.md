@@ -2,7 +2,7 @@
 
 Sweety is an airy, soft-glass, accessible full-stack blood glucose tracking web application built for the **Kenpath Junior Full Stack Developer** assessment.
 
-> **Current Status:** **Phase 2B — Authentication & User Preferences** is complete. Glucose readings CRUD APIs, reports APIs, the full dashboard, and the blood droplet particle animation are planned for Phase 3 (see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)).
+> **Current Status:** **Phase 3A — Glucose Readings CRUD API** is complete. Reports API, the full Sweety Overview dashboard, Readings/Reports views, and the interactive blood droplet particle animation are planned for Phase 3B (see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)).
 
 ## Tech Stack
 
@@ -152,6 +152,34 @@ npm run build
 # Run backend tests (includes DB integration tests when TEST_DATABASE_URL ends with _test)
 npm test
 ```
+
+### API Endpoints
+
+| Method | Endpoint | Auth | Purpose |
+|---|---|---|---|
+| `GET` | `/api/health` | Public | API liveness check |
+| `GET` | `/api/health/ready` | Public | PostgreSQL readiness check |
+| `POST` | `/api/auth/register` | Public (rate-limited) | Create account & start session |
+| `POST` | `/api/auth/login` | Public (rate-limited) | Verify credentials & start session |
+| `GET` | `/api/auth/me` | Cookie session | Restore current user profile |
+| `POST` | `/api/auth/logout` | CSRF | Clear session cookies |
+| `PATCH` | `/api/users/targets` | Cookie + CSRF | Update personal fasting/after-meal targets |
+| `GET` | `/api/readings?date=YYYY-MM-DD` | Cookie session | List readings for one day (slot order) |
+| `GET` | `/api/readings?from=YYYY-MM-DD&to=YYYY-MM-DD` | Cookie session | List readings in date range (`date DESC`) |
+| `GET` | `/api/readings/:id` | Cookie session | Fetch a single reading owned by user |
+| `POST` | `/api/readings` | Cookie + CSRF | Add reading (`40–600` integer, non-future date, 4 slots/day) |
+| `PUT` | `/api/readings/:id` | Cookie + CSRF | Update reading owned by user (`409` on slot conflict) |
+| `DELETE` | `/api/readings/:id` | Cookie + CSRF | Delete reading owned by user |
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for full request/response shapes, error codes, and database constraints.
+
+## Notes
+
+- **Port `5001` default:** Local backend development uses `PORT=5001` (with Vite proxying `/api` → `http://localhost:5001`) to avoid conflicting with macOS AirPlay Receiver on port `5000`.
+- **Timezone & dates:** Readings store calendar `DATE` values (`YYYY-MM-DD`, returned via `to_char` to prevent timezone drift). Future-date rejection uses `APP_TIMEZONE` (e.g. `Asia/Kolkata`).
+- **Demo data:** Seeded readings are 100% synthetic (never real patient data). Re-running `npm run db:seed` is idempotent.
+- **Target ranges disclaimer:** Default fasting (`80–130` mg/dL) and post-meal (`80–180` mg/dL) ranges are **user-configured tracking preferences only, not personalized medical recommendations**.
+- **Security:** JWT tokens live exclusively in `HttpOnly` cookies (never `localStorage`/`sessionStorage`), paired with double-submit CSRF tokens on state-changing requests. Never commit `.env` files.
 
 ## Design System & Accessibility
 
