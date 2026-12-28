@@ -353,6 +353,10 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for request/response payloads a
 - **Notes:** Optional text, trimmed, maximum `280` characters.
 - **Target ranges:** Whole numbers within bounds with `min < max` for both fasting and post-meal ranges.
 
+## Production Deployment
+
+Sweety is configured to deploy on **free tiers** as a single **Render Web Service** (Express serving `frontend/dist` + `/api/*`) backed by **Neon PostgreSQL**. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) and [`render.yaml`](render.yaml) for the complete setup guide, environment variables, startup migrations, security checklist, and troubleshooting steps.
+
 ## Testing
 
 ```bash
