@@ -41,7 +41,23 @@ export const GLUCOSE_MIN = 40;
 export const GLUCOSE_MAX = 600;
 export const NOTES_MAX_LENGTH = 280;
 
-export function getTodayDateString(now = new Date()) {
+const DEFAULT_FRONTEND_TIMEZONE = import.meta.env.VITE_APP_TIMEZONE || '';
+
+export function getTodayDateString(now = new Date(), timeZone = DEFAULT_FRONTEND_TIMEZONE) {
+  if (timeZone) {
+    try {
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      }).formatToParts(now);
+      const lookup = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+      return `${lookup.year}-${lookup.month}-${lookup.day}`;
+    } catch {
+      // Fall through to local date if invalid timezone string supplied
+    }
+  }
   const year = now.getFullYear();
   const month = String(now.getMonth() + 1).padStart(2, '0');
   const day = String(now.getDate()).padStart(2, '0');

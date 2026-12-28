@@ -1,20 +1,83 @@
-import { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { useAuth } from './AuthContext';
 import { getTodayDateString } from '../lib/glucose';
 
 const SelectedDateContext = createContext(null);
 
 export function SelectedDateProvider({ children }) {
-  const today = useMemo(() => getTodayDateString(), []);
-  const [selectedDate, setSelectedDateState] = useState(today);
+  const { user } = useAuth();
+  const timeZone = user?.timezone || import.meta.env.VITE_APP_TIMEZONE || '';
+
+  const [today, setToday] = useState(() =>
+    user?.today || getTodayDateString(new Date(), timeZone),
+  );
+  const [selectedDate, setSelectedDateState] = useState(() =>
+    user?.today || getTodayDateString(new Date(), timeZone),
+  );
   const [dataVersion, setDataVersion] = useState(0);
+
+  const prevTodayRef = useRef(today);
+  const selectedDateRef = useRef(selectedDate);
+  selectedDateRef.current = selectedDate;
+
+  const syncRollover = useCallback(
+    (nextToday) => {
+      const previousToday = prevTodayRef.current;
+      if (!nextToday || nextToday === previousToday) return;
+
+      prevTodayRef.current = nextToday;
+      setToday(nextToday);
+
+      // Advance automatically ONLY if user was viewing "today"; preserve historical selections
+      if (selectedDateRef.current === previousToday) {
+        setSelectedDateState(nextToday);
+      }
+    },
+    [],
+  );
+
+  // Sync whenever authenticated user timezone / server today arrives
+  useEffect(() => {
+    const serverToday = user?.today || getTodayDateString(new Date(), timeZone);
+    syncRollover(serverToday);
+  }, [user?.today, timeZone, syncRollover]);
+
+  // Check for midnight rollover every 30s and when tab regains visibility
+  useEffect(() => {
+    const checkDate = () => {
+      const current = getTodayDateString(new Date(), timeZone);
+      syncRollover(current);
+    };
+
+    const intervalId = window.setInterval(checkDate, 30_000);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        checkDate();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+
+    return () => {
+      window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [timeZone, syncRollover]);
 
   const setSelectedDate = useCallback(
     (nextDate) => {
       if (!nextDate || !/^\d{4}-\d{2}-\d{2}$/.test(nextDate)) return;
-      // Never allow navigating past today
-      setSelectedDateState(nextDate > today ? today : nextDate);
+      const currentToday = prevTodayRef.current;
+      setSelectedDateState(nextDate > currentToday ? currentToday : nextDate);
     },
-    [today],
+    [],
   );
 
   const notifyDataChanged = useCallback(() => {
@@ -23,13 +86,14 @@ export function SelectedDateProvider({ children }) {
 
   const value = useMemo(
     () => ({
+      timeZone,
       today,
       selectedDate,
       setSelectedDate,
       dataVersion,
       notifyDataChanged,
     }),
-    [today, selectedDate, setSelectedDate, dataVersion, notifyDataChanged],
+    [timeZone, today, selectedDate, setSelectedDate, dataVersion, notifyDataChanged],
   );
 
   return <SelectedDateContext.Provider value={value}>{children}</SelectedDateContext.Provider>;

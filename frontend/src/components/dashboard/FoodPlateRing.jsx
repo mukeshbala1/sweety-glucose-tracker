@@ -6,19 +6,19 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 const GAP = 16;
 const SEGMENT_LENGTH = (CIRCUMFERENCE - GAP * 4) / 4;
 
-export function FoodPlateRing({ readingsBySlot, onSelectSlot }) {
+export function FoodPlateRing({ readingsBySlot, onSelectSlot, disabled = false }) {
   const recordedCount = READING_SLOTS.filter((slot) => Boolean(readingsBySlot[slot.key])).length;
 
   return (
-    <div className="flex flex-col items-center justify-center gap-5">
-      <div className="relative flex aspect-square w-full max-w-[330px] items-center justify-center sm:max-w-[360px]">
+    <div className="flex flex-col items-center justify-center gap-2.5">
+      <div className="relative flex aspect-square w-full max-w-[260px] items-center justify-center sm:max-w-[276px] lg:max-w-[260px] xl:max-w-[272px]">
         {/* Ambient soft rose glow */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-4 rounded-full blur-2xl"
+          className="pointer-events-none absolute inset-2 rounded-full blur-2xl"
           style={{
             background:
-              'radial-gradient(circle, rgba(200, 16, 46, 0.14) 0%, rgba(250, 221, 226, 0.42) 55%, transparent 78%)',
+              'radial-gradient(circle, rgba(200, 16, 46, 0.16) 0%, rgba(250, 221, 226, 0.46) 56%, transparent 80%)',
           }}
         />
 
@@ -41,12 +41,14 @@ export function FoodPlateRing({ readingsBySlot, onSelectSlot }) {
                 r={RADIUS}
                 fill="none"
                 stroke={isRecorded ? '#C8102E' : '#F3CFD6'}
-                strokeWidth="14"
+                strokeWidth="13"
                 strokeLinecap="round"
                 strokeDasharray={`${SEGMENT_LENGTH} ${CIRCUMFERENCE - SEGMENT_LENGTH}`}
                 strokeDashoffset={dashOffset}
-                className="cursor-pointer transition-all duration-500 ease-out hover:opacity-85"
-                onClick={() => onSelectSlot?.(slot.key)}
+                className={`transition-all duration-500 ease-out ${
+                  disabled ? 'cursor-default opacity-65' : 'cursor-pointer hover:opacity-85'
+                }`}
+                onClick={() => (!disabled ? onSelectSlot?.(slot.key) : null)}
               >
                 <title>
                   {slot.label}: {isRecorded ? `${readingsBySlot[slot.key].valueMgDl} mg/dL` : 'Not recorded'}
@@ -64,21 +66,21 @@ export function FoodPlateRing({ readingsBySlot, onSelectSlot }) {
         >
           <g className="orbit-sway">
             <path
-              d="M 40 180 A 140 42 0 0 1 320 180"
+              d="M 32 180 A 148 44 0 0 1 328 180"
               fill="none"
-              stroke="rgba(255, 255, 255, 0.72)"
+              stroke="rgba(255, 255, 255, 0.78)"
               strokeWidth="2.4"
               strokeLinecap="round"
             />
           </g>
         </svg>
 
-        {/* Floating photorealistic food plate */}
-        <div className="plate-float relative z-10 aspect-square w-[68%] overflow-hidden rounded-full border-4 border-white/95 bg-rosewash-50 shadow-[0_20px_42px_-12px_rgba(140,15,42,0.28)]">
+        {/* Prominent floating photorealistic food plate */}
+        <div className="plate-float relative z-10 aspect-square w-[79%] overflow-hidden rounded-full border-4 border-white/95 bg-rosewash-50 shadow-[0_22px_44px_-12px_rgba(140,15,42,0.3)]">
           <img
             src="/images/food-plate.jpg"
             alt="Minimalist white plate with a flaky croissant, strawberries, raspberries, blueberries, and mint leaves"
-            className="h-full w-full scale-[1.18] object-cover object-center"
+            className="h-full w-full scale-[1.22] object-cover object-center"
           />
         </div>
 
@@ -90,14 +92,14 @@ export function FoodPlateRing({ readingsBySlot, onSelectSlot }) {
         >
           <defs>
             <linearGradient id="plateGlassOrbit" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="rgba(255,255,255,0.85)" />
-              <stop offset="50%" stopColor="rgba(200,16,46,0.3)" />
-              <stop offset="100%" stopColor="rgba(255,255,255,0.92)" />
+              <stop offset="0%" stopColor="rgba(255,255,255,0.88)" />
+              <stop offset="50%" stopColor="rgba(200,16,46,0.34)" />
+              <stop offset="100%" stopColor="rgba(255,255,255,0.95)" />
             </linearGradient>
           </defs>
           <g className="orbit-sway">
             <path
-              d="M 320 180 A 140 42 0 0 1 40 180"
+              d="M 328 180 A 148 44 0 0 1 32 180"
               fill="none"
               stroke="url(#plateGlassOrbit)"
               strokeWidth="2.8"
@@ -109,19 +111,17 @@ export function FoodPlateRing({ readingsBySlot, onSelectSlot }) {
 
       {/* Dynamic reading progress pill */}
       <div className="text-center">
-        <p className="text-lg font-semibold text-berry-900">
+        <p className="text-[15px] font-semibold text-berry-900 sm:text-base">
           {recordedCount} of 4 readings recorded
         </p>
-        <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
+        <div className="mt-1 flex flex-wrap items-center justify-center gap-1.5">
           {READING_SLOTS.map((slot) => {
             const done = Boolean(readingsBySlot[slot.key]);
             return (
               <span
                 key={slot.key}
-                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold transition-colors ${
-                  done
-                    ? 'bg-ruby-600/10 text-ruby-700'
-                    : 'bg-white/65 text-berry-400'
+                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold transition-colors ${
+                  done ? 'bg-ruby-600/10 text-ruby-700' : 'bg-white/65 text-berry-400'
                 }`}
               >
                 <span

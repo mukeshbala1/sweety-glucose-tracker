@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle, RefreshCw } from 'lucide-react';
 import {
   Bar,
   BarChart,
@@ -18,6 +18,7 @@ import { SLOT_MAP, formatDisplayDate, formatShortDate } from '../lib/glucose';
 import { DashboardLayout } from '../components/layout/DashboardLayout';
 import { SurfaceCard } from '../components/layout/SurfaceCard';
 import { AnimatedNumber } from '../components/dashboard/AnimatedNumber';
+import { SkeletonBlock } from '../components/dashboard/DashboardSkeleton';
 
 const PERIOD_TABS = [
   { key: 'daily', label: 'Daily' },
@@ -29,22 +30,44 @@ export function ReportsPage() {
   const { selectedDate, dataVersion } = useSelectedDate();
   const prefersReducedMotion = useReducedMotion();
   const [period, setPeriod] = useState('mtd');
-  const [report, setReport] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [retryTick, setRetryTick] = useState(0);
+
+  const activeKey = `${period}|${selectedDate}|${dataVersion}`;
+  const requestIdRef = useRef(0);
+
+  const [state, setState] = useState({
+    loadedKey: null,
+    report: null,
+    loading: true,
+    error: '',
+  });
 
   const loadReport = useCallback(
-    async (signal) => {
-      setLoading(true);
-      setError('');
+    async (signal, reqKey, reqId) => {
+      setState((prev) => ({
+        loadedKey: prev.loadedKey === reqKey ? prev.loadedKey : null,
+        report: prev.loadedKey === reqKey ? prev.report : null,
+        loading: true,
+        error: '',
+      }));
+
       try {
         const res = await reportsApi.summary({ period, date: selectedDate }, signal);
-        setReport(res.report || null);
+        if (signal.aborted || reqId !== requestIdRef.current) return;
+        setState({
+          loadedKey: reqKey,
+          report: res.report || null,
+          loading: false,
+          error: '',
+        });
       } catch (err) {
-        if (err?.name === 'AbortError') return;
-        setError(err?.message || 'Unable to load report data right now.');
-      } finally {
-        if (!signal?.aborted) setLoading(false);
+        if (err?.name === 'AbortError' || signal.aborted || reqId !== requestIdRef.current) return;
+        setState({
+          loadedKey: null,
+          report: null,
+          loading: false,
+          error: err?.message || 'Unable to load report data right now.',
+        });
       }
     },
     [period, selectedDate],
@@ -52,12 +75,17 @@ export function ReportsPage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    loadReport(controller.signal);
+    const reqId = requestIdRef.current + 1;
+    requestIdRef.current = reqId;
+    loadReport(controller.signal, activeKey, reqId);
     return () => controller.abort();
-  }, [loadReport, dataVersion]);
+  }, [loadReport, activeKey, retryTick]);
 
+  const isFresh = state.loadedKey === activeKey && !state.error;
+  const isLoading = state.loading || (!isFresh && !state.error);
+  const report = isFresh ? state.report : null;
   const stats = report?.stats || { highest: null, lowest: null, average: null, count: 0 };
-  const isEmpty = !loading && stats.count === 0;
+  const isEmpty = isFresh && stats.count === 0;
 
   const lineChartData =
     period === 'daily'
@@ -86,9 +114,9 @@ export function ReportsPage() {
 
   return (
     <DashboardLayout>
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div className="space-y-1">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ruby-600">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-ruby-600">
             {report
               ? `${formatDisplayDate(report.periodStart)}${
                   report.periodStart !== report.periodEnd
@@ -97,7 +125,7 @@ export function ReportsPage() {
                 }`
               : formatDisplayDate(selectedDate)}
           </p>
-          <h1 className="text-fluid-title font-light leading-tight tracking-tight text-berry-900">
+          <h1 className="text-[clamp(1.65rem,1.35rem+1vw,2.2rem)] font-medium leading-tight tracking-[-0.02em] text-berry-900">
             Glucose reports
           </h1>
         </div>
@@ -130,72 +158,107 @@ export function ReportsPage() {
         </div>
       </div>
 
-      {error ? (
+      {state.error ? (
         <div
           role="alert"
-          className="mb-6 flex items-start gap-2.5 rounded-2xl border border-ruby-300 bg-status-highBg px-4 py-3 text-sm font-medium text-ruby-800"
+          className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-ruby-300 bg-status-highBg px-4 py-3 text-sm font-medium text-ruby-800"
         >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-ruby-600" aria-hidden="true" />
-          <span>{error}</span>
+          <div className="flex items-start gap-2.5">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-ruby-600" aria-hidden="true" />
+            <span>{state.error}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setRetryTick((t) => t + 1)}
+            className="sweety-btn-white px-4 text-xs"
+          >
+            <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+            Retry
+          </button>
         </div>
       ) : null}
 
       {/* Summary KPI Row */}
-      <div className="mb-6 grid grid-cols-2 gap-[var(--grid-gap)] lg:grid-cols-5">
-        <SurfaceCard className="p-5">
-          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-berry-400">
-            Average
-          </p>
-          <p className="numeric-light mt-1.5 text-fluid-stat leading-none text-ruby-600">
-            <AnimatedNumber value={stats.average} decimals={1} />
-          </p>
-          <p className="mt-1 text-xs text-berry-500">mg/dL</p>
-        </SurfaceCard>
+      {isLoading ? (
+        <div
+          className="mb-5 grid grid-cols-2 gap-4 lg:grid-cols-5"
+          role="status"
+          aria-label="Loading report summary"
+        >
+          {[0, 1, 2, 3, 4].map((idx) => (
+            <SurfaceCard key={idx} className={`p-5 ${idx === 4 ? 'col-span-2 lg:col-span-1' : ''}`}>
+              <SkeletonBlock className="h-3 w-16" />
+              <SkeletonBlock className="mt-2 h-8 w-20" />
+              <SkeletonBlock className="mt-1.5 h-3 w-12" />
+            </SurfaceCard>
+          ))}
+        </div>
+      ) : (
+        <div className="mb-5 grid grid-cols-2 gap-4 lg:grid-cols-5">
+          <SurfaceCard className="p-4 sm:p-5">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-berry-400">
+              Average
+            </p>
+            <p className="numeric-light mt-1.5 text-fluid-stat leading-none text-ruby-600">
+              <AnimatedNumber value={stats.average} decimals={1} />
+            </p>
+            <p className="mt-1 text-xs text-berry-500">mg/dL</p>
+          </SurfaceCard>
 
-        <SurfaceCard className="p-5">
-          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-berry-400">
-            Highest
-          </p>
-          <p className="numeric-light mt-1.5 text-fluid-stat leading-none text-berry-900">
-            <AnimatedNumber value={stats.highest} />
-          </p>
-          <p className="mt-1 text-xs text-berry-500">mg/dL</p>
-        </SurfaceCard>
+          <SurfaceCard className="p-4 sm:p-5">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-berry-400">
+              Highest
+            </p>
+            <p className="numeric-light mt-1.5 text-fluid-stat leading-none text-berry-900">
+              <AnimatedNumber value={stats.highest} />
+            </p>
+            <p className="mt-1 text-xs text-berry-500">mg/dL</p>
+          </SurfaceCard>
 
-        <SurfaceCard className="p-5">
-          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-berry-400">
-            Lowest
-          </p>
-          <p className="numeric-light mt-1.5 text-fluid-stat leading-none text-berry-900">
-            <AnimatedNumber value={stats.lowest} />
-          </p>
-          <p className="mt-1 text-xs text-berry-500">mg/dL</p>
-        </SurfaceCard>
+          <SurfaceCard className="p-4 sm:p-5">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-berry-400">
+              Lowest
+            </p>
+            <p className="numeric-light mt-1.5 text-fluid-stat leading-none text-berry-900">
+              <AnimatedNumber value={stats.lowest} />
+            </p>
+            <p className="mt-1 text-xs text-berry-500">mg/dL</p>
+          </SurfaceCard>
 
-        <SurfaceCard className="p-5">
-          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-berry-400">Count</p>
-          <p className="numeric-light mt-1.5 text-fluid-stat leading-none text-berry-900">
-            <AnimatedNumber value={stats.count} />
-          </p>
-          <p className="mt-1 text-xs text-berry-500">readings</p>
-        </SurfaceCard>
+          <SurfaceCard className="p-4 sm:p-5">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-berry-400">
+              Count
+            </p>
+            <p className="numeric-light mt-1.5 text-fluid-stat leading-none text-berry-900">
+              <AnimatedNumber value={stats.count} />
+            </p>
+            <p className="mt-1 text-xs text-berry-500">readings</p>
+          </SurfaceCard>
 
-        <SurfaceCard variant="report" className="col-span-2 p-5 lg:col-span-1">
-          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-rosewash-100/80">
-            In target
-          </p>
-          <p className="numeric-light mt-1.5 text-fluid-stat leading-none text-white">
-            <AnimatedNumber value={report?.inTargetCount ?? 0} />
-          </p>
-          <p className="mt-1 text-xs text-rosewash-100/80">
-            of {stats.count} logged
-          </p>
-        </SurfaceCard>
-      </div>
+          <SurfaceCard variant="report" className="col-span-2 p-4 sm:p-5 lg:col-span-1">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-rosewash-100/80">
+              In target
+            </p>
+            <p className="numeric-light mt-1.5 text-fluid-stat leading-none text-white">
+              <AnimatedNumber value={report?.inTargetCount ?? 0} />
+            </p>
+            <p className="mt-1 text-xs text-rosewash-100/80">of {stats.count} logged</p>
+          </SurfaceCard>
+        </div>
+      )}
 
-      {loading ? (
-        <SurfaceCard variant="panel" className="py-16 text-center text-sm text-berry-500">
-          Loading report analytics&hellip;
+      {isLoading ? (
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <SurfaceCard variant="panel" className="p-6">
+            <SkeletonBlock className="h-[260px] w-full" />
+          </SurfaceCard>
+          <SurfaceCard variant="panel" className="p-6">
+            <SkeletonBlock className="h-[260px] w-full" />
+          </SurfaceCard>
+        </div>
+      ) : state.error ? (
+        <SurfaceCard variant="panel" className="py-12 text-center text-sm text-berry-500">
+          Report data is temporarily unavailable. Use Retry above to reload.
         </SurfaceCard>
       ) : isEmpty ? (
         <SurfaceCard variant="panel" className="py-16 text-center">
@@ -206,9 +269,9 @@ export function ReportsPage() {
           </p>
         </SurfaceCard>
       ) : (
-        <div className="space-y-6">
+        <div className="space-y-5">
           {/* Interactive Recharts Grid */}
-          <div className="grid grid-cols-1 gap-[var(--grid-gap)] lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             {/* Line Chart */}
             <SurfaceCard variant="panel" className="p-5 sm:p-6">
               <h2 className="text-base font-semibold text-berry-900">
@@ -219,7 +282,7 @@ export function ReportsPage() {
                   ? 'Recorded slot values in mg/dL.'
                   : 'Daily average glucose in mg/dL.'}
               </p>
-              <div className="h-[260px] w-full">
+              <div className="h-[250px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={lineChartData} margin={{ top: 10, right: 16, left: -12, bottom: 4 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="rgba(125,74,86,0.12)" />
@@ -256,7 +319,7 @@ export function ReportsPage() {
               <p className="mb-4 text-xs text-berry-500">
                 Hover or tap any bar to see the daily average and reading count.
               </p>
-              <div className="h-[260px] w-full">
+              <div className="h-[250px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={barChartData} margin={{ top: 10, right: 16, left: -12, bottom: 4 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="rgba(125,74,86,0.12)" />

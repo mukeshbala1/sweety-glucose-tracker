@@ -15,12 +15,13 @@ export function ReadingModal({
   mode = 'add',
   initialReading = null,
   defaultDate,
+  today: todayOverride,
   defaultSlot = 'morning_fasting',
   occupiedSlots = [],
   onClose,
   onSave,
 }) {
-  const today = getTodayDateString();
+  const today = todayOverride || getTodayDateString();
   const isEditing = mode === 'edit' && Boolean(initialReading);
 
   const [form, setForm] = useState({

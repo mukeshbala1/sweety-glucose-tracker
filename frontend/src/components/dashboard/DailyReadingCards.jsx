@@ -3,7 +3,7 @@ import { READING_SLOTS, getReadingStatus } from '../../lib/glucose';
 
 export function DailyReadingCards({ readingsBySlot, targets, onAdd, onEdit, onDelete }) {
   return (
-    <div className="grid grid-cols-1 gap-[var(--grid-gap)] sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:gap-4">
       {READING_SLOTS.map((slot) => {
         const Icon = slot.icon;
         const reading = readingsBySlot[slot.key] || null;
@@ -19,48 +19,50 @@ export function DailyReadingCards({ readingsBySlot, targets, onAdd, onEdit, onDe
         return (
           <article
             key={slot.key}
-            className={`sweety-card flex h-full flex-col justify-between gap-4 p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-glass-hover ${
+            className={`sweety-card flex h-full flex-col justify-between gap-2.5 p-3.5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-glass-hover ${
               reading ? 'border-white/95' : 'border-dashed border-berry-200/80'
             }`}
           >
-            <div className="space-y-3">
+            <div className="space-y-1.5">
               <div className="flex items-start justify-between gap-2">
                 <span
-                  className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${slot.accentClass}`}
+                  className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${slot.accentClass}`}
                 >
-                  <Icon className="h-5 w-5" aria-hidden="true" />
+                  <Icon className="h-4 w-4" aria-hidden="true" />
                 </span>
 
                 {status ? (
                   <span
-                    className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${badgeClass}`}
+                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${badgeClass}`}
                   >
                     {status.label}
                   </span>
                 ) : (
-                  <span className="rounded-full bg-status-pendingBg px-2.5 py-1 text-[11px] font-semibold text-berry-400">
+                  <span className="rounded-full bg-status-pendingBg px-2.5 py-0.5 text-[11px] font-semibold text-berry-400">
                     Pending
                   </span>
                 )}
               </div>
 
               <div>
-                <h3 className="text-sm font-semibold text-berry-700">{slot.label}</h3>
+                <h3 className="text-xs font-semibold uppercase tracking-[0.04em] text-berry-500">
+                  {slot.label}
+                </h3>
                 {reading ? (
-                  <p className="numeric-light mt-1 text-3xl leading-none text-berry-900">
+                  <p className="numeric-light mt-1 text-2xl leading-none text-berry-900 sm:text-[1.75rem]">
                     {reading.valueMgDl}{' '}
-                    <span className="text-sm font-normal text-berry-500">mg/dL</span>
+                    <span className="text-xs font-normal text-berry-500">mg/dL</span>
                   </p>
                 ) : (
                   <p className="mt-1.5 text-sm font-medium text-berry-400">Not recorded</p>
                 )}
                 {reading?.notes ? (
-                  <p className="mt-2 line-clamp-2 text-xs text-berry-500">{reading.notes}</p>
+                  <p className="mt-1 line-clamp-1 text-xs text-berry-500">{reading.notes}</p>
                 ) : null}
               </div>
             </div>
 
-            <div className="pt-1">
+            <div>
               {reading ? (
                 <div className="flex items-center gap-2">
                   <button

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
   ChevronLeft,
@@ -6,6 +6,7 @@ import {
   Filter,
   Pencil,
   Plus,
+  RefreshCw,
   Trash2,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -22,6 +23,7 @@ import { DashboardLayout } from '../components/layout/DashboardLayout';
 import { SurfaceCard } from '../components/layout/SurfaceCard';
 import { ReadingModal } from '../components/dashboard/ReadingModal';
 import { ConfirmDeleteDialog } from '../components/dashboard/ConfirmDeleteDialog';
+import { ReadingsListSkeleton } from '../components/dashboard/DashboardSkeleton';
 
 const PAGE_SIZE = 12;
 
@@ -33,10 +35,18 @@ export function ReadingsPage() {
   const [toDate, setToDate] = useState(today);
   const [slotFilter, setSlotFilter] = useState('all');
   const [page, setPage] = useState(1);
+  const [retryTick, setRetryTick] = useState(0);
 
-  const [readings, setReadings] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const activeKey = `${fromDate}|${toDate}|${slotFilter}|${page}|${dataVersion}`;
+  const requestIdRef = useRef(0);
+
+  const [state, setState] = useState({
+    loadedKey: null,
+    readings: [],
+    pagination: { page: 1, limit: PAGE_SIZE, total: 0, totalPages: 1, hasMore: false },
+    loading: true,
+    error: '',
+  });
 
   const [modalState, setModalState] = useState({
     isOpen: false,
@@ -47,50 +57,101 @@ export function ReadingsPage() {
   const [deleteTarget, setDeleteTarget] = useState(null);
 
   const fetchReadings = useCallback(
-    async (signal) => {
+    async (signal, reqKey, reqId) => {
       if (!fromDate || !toDate || fromDate > toDate) {
-        setError('Start date must be earlier than or equal to end date.');
-        setReadings([]);
-        setLoading(false);
+        setState({
+          loadedKey: null,
+          readings: [],
+          pagination: { page: 1, limit: PAGE_SIZE, total: 0, totalPages: 1, hasMore: false },
+          loading: false,
+          error: 'Start date must be earlier than or equal to end date.',
+        });
         return;
       }
 
-      setLoading(true);
-      setError('');
+      setState((prev) => ({
+        loadedKey: prev.loadedKey === reqKey ? prev.loadedKey : null,
+        readings: prev.loadedKey === reqKey ? prev.readings : [],
+        pagination:
+          prev.loadedKey === reqKey
+            ? prev.pagination
+            : { page, limit: PAGE_SIZE, total: 0, totalPages: 1, hasMore: false },
+        loading: true,
+        error: '',
+      }));
+
       try {
-        const res = await readingsApi.listRange(fromDate, toDate, signal);
-        setReadings(res.readings || []);
+        const res = await readingsApi.listRange(
+          {
+            from: fromDate,
+            to: toDate,
+            slot: slotFilter,
+            page,
+            limit: PAGE_SIZE,
+          },
+          signal,
+        );
+
+        if (signal.aborted || reqId !== requestIdRef.current) return;
+
+        const nextPagination = res.pagination || {
+          page: 1,
+          limit: PAGE_SIZE,
+          total: res.readings?.length || 0,
+          totalPages: 1,
+          hasMore: false,
+        };
+
+        // Guard against landing on an empty page > 1 after external/concurrent deletions
+        if ((res.readings?.length || 0) === 0 && page > 1 && nextPagination.total > 0) {
+          setPage(Math.max(1, nextPagination.totalPages));
+          return;
+        }
+
+        setState({
+          loadedKey: reqKey,
+          readings: res.readings || [],
+          pagination: nextPagination,
+          loading: false,
+          error: '',
+        });
       } catch (err) {
-        if (err?.name === 'AbortError') return;
-        setError(err?.message || 'Unable to load your reading history.');
-      } finally {
-        if (!signal?.aborted) setLoading(false);
+        if (err?.name === 'AbortError' || signal.aborted || reqId !== requestIdRef.current) return;
+        setState({
+          loadedKey: null,
+          readings: [],
+          pagination: { page: 1, limit: PAGE_SIZE, total: 0, totalPages: 1, hasMore: false },
+          loading: false,
+          error: err?.message || 'Unable to load your reading history.',
+        });
       }
     },
-    [fromDate, toDate],
+    [fromDate, toDate, slotFilter, page],
   );
 
   useEffect(() => {
     const controller = new AbortController();
-    fetchReadings(controller.signal);
+    const reqId = requestIdRef.current + 1;
+    requestIdRef.current = reqId;
+    fetchReadings(controller.signal, activeKey, reqId);
     return () => controller.abort();
-  }, [fetchReadings, dataVersion]);
+  }, [fetchReadings, activeKey, retryTick]);
 
+  // Close stale edit/delete modals whenever query parameters change
   useEffect(() => {
+    setModalState((prev) => (prev.isOpen && prev.mode === 'edit' ? { ...prev, isOpen: false, reading: null } : prev));
+    setDeleteTarget(null);
+  }, [fromDate, toDate, slotFilter, page]);
+
+  const handleFilterChange = (setter) => (value) => {
+    setter(value);
     setPage(1);
-  }, [fromDate, toDate, slotFilter]);
+  };
 
-  const filteredReadings = useMemo(() => {
-    if (slotFilter === 'all') return readings;
-    return readings.filter((r) => r.slot === slotFilter);
-  }, [readings, slotFilter]);
-
-  const totalPages = Math.max(1, Math.ceil(filteredReadings.length / PAGE_SIZE));
-  const currentPage = Math.min(page, totalPages);
-  const pageItems = filteredReadings.slice(
-    (currentPage - 1) * PAGE_SIZE,
-    currentPage * PAGE_SIZE,
-  );
+  const isFresh = state.loadedKey === activeKey && !state.error;
+  const isLoading = state.loading || (!isFresh && !state.error);
+  const pageItems = isFresh ? state.readings : [];
+  const { total, totalPages } = state.pagination;
 
   const handleSave = async (payload) => {
     if (modalState.mode === 'edit' && modalState.reading) {
@@ -103,6 +164,10 @@ export function ReadingsPage() {
 
   const handleDelete = async (reading) => {
     await readingsApi.remove(reading.id);
+    // If deleting the final remaining item on a page > 1, step back cleanly
+    if (pageItems.length === 1 && page > 1) {
+      setPage((prev) => Math.max(1, prev - 1));
+    }
     notifyDataChanged();
   };
 
@@ -124,12 +189,12 @@ export function ReadingsPage() {
 
   return (
     <DashboardLayout>
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div className="space-y-1">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ruby-600">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-ruby-600">
             History
           </p>
-          <h1 className="text-fluid-title font-light leading-tight tracking-tight text-berry-900">
+          <h1 className="text-[clamp(1.65rem,1.35rem+1vw,2.2rem)] font-medium leading-tight tracking-[-0.02em] text-berry-900">
             Reading history
           </h1>
         </div>
@@ -147,7 +212,7 @@ export function ReadingsPage() {
       </div>
 
       {/* Filters */}
-      <SurfaceCard variant="panel" className="mb-6 p-4 sm:p-5">
+      <SurfaceCard variant="panel" className="mb-5 p-4 sm:p-5">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto] lg:items-end">
           <div className="space-y-1.5">
             <label htmlFor="filter-from" className="block text-xs font-semibold text-berry-500">
@@ -158,7 +223,7 @@ export function ReadingsPage() {
               type="date"
               max={toDate || today}
               value={fromDate}
-              onChange={(e) => setFromDate(e.target.value)}
+              onChange={(e) => handleFilterChange(setFromDate)(e.target.value)}
               className="min-h-touch w-full rounded-2xl border border-white/95 bg-white/85 px-3.5 text-sm font-medium text-berry-900 shadow-sm focus:border-ruby-500 focus:outline-none focus:ring-2 focus:ring-ruby-500/25"
             />
           </div>
@@ -173,7 +238,7 @@ export function ReadingsPage() {
               min={fromDate}
               max={today}
               value={toDate}
-              onChange={(e) => setToDate(e.target.value)}
+              onChange={(e) => handleFilterChange(setToDate)(e.target.value)}
               className="min-h-touch w-full rounded-2xl border border-white/95 bg-white/85 px-3.5 text-sm font-medium text-berry-900 shadow-sm focus:border-ruby-500 focus:outline-none focus:ring-2 focus:ring-ruby-500/25"
             />
           </div>
@@ -185,7 +250,7 @@ export function ReadingsPage() {
             <select
               id="filter-slot"
               value={slotFilter}
-              onChange={(e) => setSlotFilter(e.target.value)}
+              onChange={(e) => handleFilterChange(setSlotFilter)(e.target.value)}
               className="min-h-touch w-full rounded-2xl border border-white/95 bg-white/85 px-3.5 text-sm font-medium text-berry-900 shadow-sm focus:border-ruby-500 focus:outline-none focus:ring-2 focus:ring-ruby-500/25"
             >
               <option value="all">All slots</option>
@@ -203,6 +268,7 @@ export function ReadingsPage() {
               setFromDate(shiftDateString(today, -30));
               setToDate(today);
               setSlotFilter('all');
+              setPage(1);
             }}
             className="sweety-btn-glass text-sm"
           >
@@ -212,19 +278,33 @@ export function ReadingsPage() {
         </div>
       </SurfaceCard>
 
-      {error ? (
+      {state.error ? (
         <div
           role="alert"
-          className="mb-6 flex items-start gap-2.5 rounded-2xl border border-ruby-300 bg-status-highBg px-4 py-3 text-sm font-medium text-ruby-800"
+          className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-ruby-300 bg-status-highBg px-4 py-3 text-sm font-medium text-ruby-800"
         >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-ruby-600" aria-hidden="true" />
-          <span>{error}</span>
+          <div className="flex items-start gap-2.5">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-ruby-600" aria-hidden="true" />
+            <span>{state.error}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setRetryTick((t) => t + 1)}
+            className="sweety-btn-white px-4 text-xs"
+          >
+            <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+            Retry
+          </button>
         </div>
       ) : null}
 
       <SurfaceCard variant="panel" className="overflow-hidden p-4 sm:p-6">
-        {loading ? (
-          <div className="py-12 text-center text-sm text-berry-500">Loading readings&hellip;</div>
+        {isLoading ? (
+          <ReadingsListSkeleton rows={6} />
+        ) : state.error ? (
+          <div className="py-10 text-center text-sm text-berry-500">
+            Could not display readings for this filter. Use Retry above to try again.
+          </div>
         ) : pageItems.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-3 py-12 text-center">
             <p className="text-base font-semibold text-berry-900">No readings found</p>
@@ -263,10 +343,10 @@ export function ReadingsPage() {
                     const Icon = slotMeta?.icon;
                     return (
                       <tr key={reading.id} className="transition-colors hover:bg-white/60">
-                        <td className="whitespace-nowrap py-3.5 pr-4 font-medium text-berry-900">
+                        <td className="whitespace-nowrap py-3 pr-4 font-medium text-berry-900">
                           {formatDisplayDate(reading.readingDate)}
                         </td>
-                        <td className="whitespace-nowrap py-3.5 pr-4 text-berry-700">
+                        <td className="whitespace-nowrap py-3 pr-4 text-berry-700">
                           <span className="inline-flex items-center gap-2">
                             {Icon ? (
                               <Icon className="h-4 w-4 text-ruby-600" aria-hidden="true" />
@@ -274,19 +354,19 @@ export function ReadingsPage() {
                             {slotMeta?.label || reading.slot}
                           </span>
                         </td>
-                        <td className="whitespace-nowrap py-3.5 pr-4">
+                        <td className="whitespace-nowrap py-3 pr-4">
                           <span className="numeric-light text-lg text-berry-900">
                             {reading.valueMgDl}
                           </span>{' '}
                           <span className="text-xs text-berry-400">mg/dL</span>
                         </td>
-                        <td className="whitespace-nowrap py-3.5 pr-4">
+                        <td className="whitespace-nowrap py-3 pr-4">
                           {renderStatusBadge(reading)}
                         </td>
-                        <td className="max-w-[260px] truncate py-3.5 pr-4 text-berry-500">
+                        <td className="max-w-[260px] truncate py-3 pr-4 text-berry-500">
                           {reading.notes || '—'}
                         </td>
-                        <td className="whitespace-nowrap py-3.5 text-right">
+                        <td className="whitespace-nowrap py-3 text-right">
                           <div className="inline-flex items-center gap-2">
                             <button
                               type="button"
@@ -383,19 +463,18 @@ export function ReadingsPage() {
               })}
             </div>
 
-            {/* Pagination */}
+            {/* Server-backed Pagination */}
             <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-berry-200/50 pt-4 text-sm">
               <p className="text-xs text-berry-500">
-                Showing {(currentPage - 1) * PAGE_SIZE + 1}&ndash;
-                {Math.min(currentPage * PAGE_SIZE, filteredReadings.length)} of{' '}
-                {filteredReadings.length} readings
+                Showing {(page - 1) * PAGE_SIZE + 1}&ndash;
+                {(page - 1) * PAGE_SIZE + pageItems.length} of {total} readings
               </p>
 
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  disabled={currentPage <= 1}
+                  disabled={page <= 1}
                   className="sweety-btn-glass px-3 text-xs"
                   aria-label="Previous page"
                 >
@@ -403,12 +482,12 @@ export function ReadingsPage() {
                   Prev
                 </button>
                 <span className="px-2 text-xs font-semibold text-berry-700">
-                  {currentPage} / {totalPages}
+                  {page} / {totalPages}
                 </span>
                 <button
                   type="button"
                   onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  disabled={currentPage >= totalPages}
+                  disabled={page >= totalPages}
                   className="sweety-btn-glass px-3 text-xs"
                   aria-label="Next page"
                 >
@@ -426,6 +505,7 @@ export function ReadingsPage() {
         mode={modalState.mode}
         initialReading={modalState.reading}
         defaultDate={selectedDate}
+        today={today}
         defaultSlot={modalState.slot}
         onClose={() => setModalState((prev) => ({ ...prev, isOpen: false }))}
         onSave={handleSave}

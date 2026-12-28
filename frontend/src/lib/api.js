@@ -118,10 +118,18 @@ export const readingsApi = {
   listByDate(date, signal) {
     return apiRequest(`/readings?date=${encodeURIComponent(date)}`, { signal });
   },
-  listRange(from, to, signal) {
+  listRange(fromOrOptions, toOrSignal, maybeSignal) {
+    if (fromOrOptions && typeof fromOrOptions === 'object') {
+      const { from, to, slot, page, limit } = fromOrOptions;
+      const params = new URLSearchParams({ from, to });
+      if (slot && slot !== 'all') params.set('slot', slot);
+      if (page !== undefined && page !== null) params.set('page', String(page));
+      if (limit !== undefined && limit !== null) params.set('limit', String(limit));
+      return apiRequest(`/readings?${params.toString()}`, { signal: toOrSignal });
+    }
     return apiRequest(
-      `/readings?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
-      { signal },
+      `/readings?from=${encodeURIComponent(fromOrOptions)}&to=${encodeURIComponent(toOrSignal)}`,
+      { signal: maybeSignal },
     );
   },
   get(id, signal) {

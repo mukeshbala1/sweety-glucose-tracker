@@ -213,7 +213,7 @@ export function DashboardLayout({ children }) {
 
       <main
         id="dashboard-main"
-        className="w-full flex-1 py-5 pb-[max(2rem,env(safe-area-inset-bottom))] sm:py-7"
+        className="w-full flex-1 py-3.5 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:py-4 lg:py-4"
       >
         <Container>
           <motion.div
