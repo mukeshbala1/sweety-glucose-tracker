@@ -96,7 +96,7 @@ export function RegisterPage() {
   return (
     <AuthLayout
       heading="Create your account"
-      subheading="Set up a private Sweety account with customizable fasting and post-meal ranges."
+      subheading="Start your daily glucose tracking journey."
       footer={
         <>
           Already have an account?{' '}
@@ -135,8 +135,8 @@ export function RegisterPage() {
             required
             aria-invalid={Boolean(errors.name)}
             aria-describedby={errors.name ? 'register-name-error' : undefined}
-            className={`min-h-touch w-full rounded-2xl border bg-white/85 px-4 text-base text-berry-900 placeholder:text-berry-400 shadow-sm transition-all duration-150 focus:border-ruby-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-ruby-500/25 ${
-              errors.name ? 'border-ruby-600' : 'border-white/95'
+            className={`min-h-touch w-full rounded-2xl border bg-white/90 px-4 text-base text-berry-900 placeholder:text-berry-400 transition-all duration-150 focus:border-ruby-500/80 focus:bg-white focus:outline-none focus:ring-4 focus:ring-ruby-500/15 ${
+              errors.name ? 'border-ruby-600' : 'border-berry-200/70 hover:border-berry-300/80'
             }`}
           />
           {errors.name ? (
@@ -161,8 +161,8 @@ export function RegisterPage() {
             required
             aria-invalid={Boolean(errors.email)}
             aria-describedby={errors.email ? 'register-email-error' : undefined}
-            className={`min-h-touch w-full rounded-2xl border bg-white/85 px-4 text-base text-berry-900 placeholder:text-berry-400 shadow-sm transition-all duration-150 focus:border-ruby-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-ruby-500/25 ${
-              errors.email ? 'border-ruby-600' : 'border-white/95'
+            className={`min-h-touch w-full rounded-2xl border bg-white/90 px-4 text-base text-berry-900 placeholder:text-berry-400 transition-all duration-150 focus:border-ruby-500/80 focus:bg-white focus:outline-none focus:ring-4 focus:ring-ruby-500/15 ${
+              errors.email ? 'border-ruby-600' : 'border-berry-200/70 hover:border-berry-300/80'
             }`}
           />
           {errors.email ? (
@@ -198,7 +198,7 @@ export function RegisterPage() {
         <button
           type="submit"
           disabled={submitting}
-          className="sweety-btn-primary mt-2 w-full text-base"
+          className="inline-flex min-h-touch w-full items-center justify-center gap-2 rounded-full bg-sweety-ruby px-6 text-sm font-semibold text-white shadow-[0_10px_22px_-12px_rgba(140,15,42,0.55)] transition-all duration-150 hover:brightness-105 active:translate-y-px active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-65"
         >
           {submitting ? (
             <>

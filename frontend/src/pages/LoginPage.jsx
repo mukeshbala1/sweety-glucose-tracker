@@ -64,7 +64,7 @@ export function LoginPage() {
   return (
     <AuthLayout
       heading="Welcome back"
-      subheading="Sign in to access your Sweety workspace and personal tracking preferences."
+      subheading="Sign in to continue tracking your glucose."
       footer={
         <>
           New to Sweety?{' '}
@@ -113,8 +113,8 @@ export function LoginPage() {
             required
             aria-invalid={Boolean(errors.email)}
             aria-describedby={errors.email ? 'login-email-error' : undefined}
-            className={`min-h-touch w-full rounded-2xl border bg-white/85 px-4 text-base text-berry-900 placeholder:text-berry-400 shadow-sm transition-all duration-150 focus:border-ruby-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-ruby-500/25 ${
-              errors.email ? 'border-ruby-600' : 'border-white/95'
+            className={`min-h-touch w-full rounded-2xl border bg-white/90 px-4 text-base text-berry-900 placeholder:text-berry-400 transition-all duration-150 focus:border-ruby-500/80 focus:bg-white focus:outline-none focus:ring-4 focus:ring-ruby-500/15 ${
+              errors.email ? 'border-ruby-600' : 'border-berry-200/70 hover:border-berry-300/80'
             }`}
           />
           {errors.email ? (
@@ -138,7 +138,7 @@ export function LoginPage() {
         <button
           type="submit"
           disabled={submitting}
-          className="sweety-btn-primary mt-2 w-full text-base"
+          className="inline-flex min-h-touch w-full items-center justify-center gap-2 rounded-full bg-sweety-ruby px-6 text-sm font-semibold text-white shadow-[0_10px_22px_-12px_rgba(140,15,42,0.55)] transition-all duration-150 hover:brightness-105 active:translate-y-px active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-65"
         >
           {submitting ? (
             <>

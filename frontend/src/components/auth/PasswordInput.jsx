@@ -40,8 +40,8 @@ export const PasswordInput = forwardRef(function PasswordInput(
           required={required}
           aria-invalid={Boolean(error)}
           aria-describedby={describedBy || undefined}
-          className={`min-h-touch w-full rounded-2xl border bg-white/85 px-4 pr-12 text-base text-berry-900 placeholder:text-berry-400 shadow-sm transition-all duration-150 focus:border-ruby-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-ruby-500/25 ${
-            error ? 'border-ruby-600' : 'border-white/95'
+          className={`min-h-touch w-full rounded-2xl border bg-white/90 px-4 pr-12 text-base text-berry-900 placeholder:text-berry-400 transition-all duration-150 focus:border-ruby-500/80 focus:bg-white focus:outline-none focus:ring-4 focus:ring-ruby-500/15 ${
+            error ? 'border-ruby-600' : 'border-berry-200/70 hover:border-berry-300/80'
           }`}
         />
 
