@@ -103,9 +103,11 @@ All endpoints require `requireAuth` (HttpOnly JWT cookie); `POST`, `PUT`, and `D
 - Concurrent duplicate inserts/updates catch PostgreSQL `23505` and return a friendly `409 SLOT_ALREADY_EXISTS`.
 - Optional `notes` are trimmed, empty strings stored as `null`, and capped at `280` characters.
 
-### Reports (Phase 3 — Protected)
+### Reports API (Implemented — Phase 3B)
 - `GET /api/reports/summary?period=daily|mtd|previous_month&date=YYYY-MM-DD`
-  - Returns `{ highest, lowest, average, count, inTargetCount, byTimeOfDay, dailyAverages, periodStart, periodEnd }`.
+  - Protected (`requireAuth`), strictly scoped by `req.user.id`, parameterized SQL, `APP_TIMEZONE` future-date check.
+  - Leap-year and year-rollover safe boundaries (`2024-02-01..2024-02-29`, `2025-02-01..2025-02-28`, `2026-01` → `2025-12`).
+  - Returns `stats` (`highest`, `lowest`, `average` rounded to 1 decimal, `count`), `inTargetCount`, `targetRanges`, `bySlot`, `dailyAverages`, and `readings` (for `daily`). Empty periods return `null` statistics and `0` count.
 
 ## 4. Security & Validation Strategy
 
@@ -138,12 +140,13 @@ All endpoints require `requireAuth` (HttpOnly JWT cookie); `POST`, `PUT`, and `D
   - Text `#33101A`, secondary text `#7D4A56`
   - Cards: translucent frosted white (`backdrop-filter: blur(18px)`), large rounded corners (`24px–28px`), soft red-tinted shadows
   - Typography: `Manrope Variable` with large light-weight (`300`) tabular numbers
-- **Dashboard Composition (Phase 3)**:
-  - **Top bar**: Sweety logo, live summary KPIs (Average, Highest, Lowest, Next reading), and date pill.
-  - **Left column**: Solid ruby gradient "Latest reading" card with 60–200 tick scale and white quick-add CTA; "Today" list with Edit / Delete / Add actions.
-  - **Center column**: In-target status headline (respecting per-user fasting/post-meal targets), glossy circle with 4-segment rounded progress ring, 4 round corner glass bubbles (Fasting, Breakfast, Lunch, Dinner), large 3D glass liquid blood drop (moving waves, rising bubbles, gentle float, no "3/4" counter), and floating pill navigation (`Overview`, `Readings`, `Reports`).
-  - **Particle effect**: On tap/hover, the blood drop disintegrates into ~140 varied red particles via Canvas 2D / GPU-friendly physics, scatters outward, then smoothly gathers and re-forms after `1.5s` (disabled cleanly under `prefers-reduced-motion: reduce`).
-  - **Right column**: Crimson gradient "Report" panel with tabs (`Daily`, `Month-to-date`, `Previous month`), average & reading count, "In target" count, average by time of day, and Recharts bar chart of daily averages.
+- **Dashboard Composition (Implemented — Phase 3C, Food-Inspired Identity):**
+  - Public `/` landing page with photorealistic croissant & berries plate showcase, glass orbit ring, Features, How it works, and disclaimer footer.
+  - Authenticated workspace navbar: Sweety geometric mark, `Overview`, `Readings`, `Reports`, `Settings`, shared date selector (capped at today), user initials chip, and Logout.
+  - **Overview (`/dashboard`)**: Heading `Glucose overview`, `Add reading` CTA, Left panel (`Daily tracking`) with floating photorealistic food plate + transparent glass orbit ring + 4-segment circular progress indicator, Right panel (`Daily summary`) with 2×2 animated stats (`Average`, `Highest`, `Lowest`, `Count`) + Recharts sparkline + `View reports` link, and 4 daily reading cards below.
+  - **Readings (`/readings`)**: Date range + slot filters, Add/Edit/Delete modal & confirmation dialog, responsive desktop table + mobile cards, pagination, and empty/loading/error states.
+  - **Reports (`/reports`)**: `Daily`, `Month-to-date`, and `Previous month` tabs, summary KPIs, `In target` count, Recharts line chart & daily average bar chart, slot averages, daily individual reading list, and friendly empty states.
+  - **Settings (`/settings`)**: User name & email, editable fasting & post-meal tracking ranges, Save settings, Restore defaults, Logout, and non-medical disclaimer.
 - **Accessibility**:
   - Minimum `44px × 44px` touch targets across interactive controls
   - Skip link, semantic landmarks, clear `:focus-visible` indicators
@@ -154,6 +157,6 @@ All endpoints require `requireAuth` (HttpOnly JWT cookie); `POST`, `PUT`, and `D
 1. **Phase 1 (Complete):** Project foundation, folder structure, dependencies, rose-white glass design tokens, Manrope font, responsive layout shell, Express `/api/health`, Vite proxy, `.gitignore`, tests, docs, initial Git commit (`ff01ee6`).
 2. **Phase 2A (Complete):** PostgreSQL connection pool (`pg`), optional Docker Compose configuration, readiness endpoint (`/api/health/ready`), versioned SQL migrations + checksum-verified runner, idempotent synthetic demo seed script, isolated `_test` database integration tests (`df78d9f`).
 3. **Phase 2B (Complete):** `bcrypt` `6.x` + HttpOnly JWT cookie authentication, CSRF double-submit protection, rate limiting, `PATCH /api/users/targets`, responsive split-screen Login/Register pages, AuthContext + route guards, personal target settings placeholder dashboard, comprehensive backend/frontend tests (`c3020fa`).
-4. **Phase 3A (Complete):** Protected Glucose Readings CRUD API (`/api/readings`) with strict integer/calendar/timezone validation, CSRF, concurrency-safe `409` handling, two-user isolation, and `sweety_test` integration suite.
-5. **Phase 3B (Next):** Reports aggregation API, full Sweety Overview dashboard (top bar KPIs, ruby latest-reading card + scale, Today list, 4-segment glossy ring + corner bubbles, 3D glass drop with ~140-particle disintegration/re-form effect, floating pill nav, crimson Report panel with Recharts daily-average bar chart), Readings & Reports views.
-6. **Phase 4:** Comprehensive Vitest/Supertest/RTL test suite, responsive QA pass (320px–2560px, portrait/landscape), accessibility polish, final documentation.
+4. **Phase 3A (Complete):** Protected Glucose Readings CRUD API (`/api/readings`) with strict integer/calendar/timezone validation, CSRF, concurrency-safe `409` handling, two-user isolation, and `sweety_test` integration suite (`d9d9f3e`).
+5. **Phase 3B (Complete):** Protected Reports API (`GET /api/reports/summary`) with `daily`/`mtd`/`previous_month`, leap-year/year-rollover safety, rounding to 1 decimal, custom target `inTargetCount`, and empty-state `null` stats (`7f42da9`).
+6. **Phase 3C (Complete):** Food-inspired public homepage (`/`), photorealistic croissant & berries food plate artwork, brand mark replacing all blood droplet visuals, full Overview dashboard, Readings history page, Reports page with Recharts line/bar charts, Settings page, accessible modal/delete dialogs, and RTL/Vitest tests.

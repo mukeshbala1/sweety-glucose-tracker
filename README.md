@@ -2,7 +2,7 @@
 
 Sweety is an airy, soft-glass, accessible full-stack blood glucose tracking web application built for the **Kenpath Junior Full Stack Developer** assessment.
 
-> **Current Status:** **Phase 3A — Glucose Readings CRUD API** is complete. Reports API, the full Sweety Overview dashboard, Readings/Reports views, and the interactive blood droplet particle animation are planned for Phase 3B (see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)).
+> **Current Status:** **Phase 3C — Final Food-Inspired Sweety Dashboard** is complete. Public homepage (`/`), Login/Register, Overview, Reading History, Reports, Settings, Reports API, Readings CRUD API, HttpOnly cookie auth, and PostgreSQL schema/seed are all implemented and verified (see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)).
 
 ## Tech Stack
 
@@ -170,6 +170,7 @@ npm test
 | `POST` | `/api/readings` | Cookie + CSRF | Add reading (`40–600` integer, non-future date, 4 slots/day) |
 | `PUT` | `/api/readings/:id` | Cookie + CSRF | Update reading owned by user (`409` on slot conflict) |
 | `DELETE` | `/api/readings/:id` | Cookie + CSRF | Delete reading owned by user |
+| `GET` | `/api/reports/summary?period=daily\|mtd\|previous_month&date=YYYY-MM-DD` | Cookie session | Summary stats (`highest`, `lowest`, `average`, `count`), `inTargetCount`, slot averages, daily averages, and daily readings |
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for full request/response shapes, error codes, and database constraints.
 
