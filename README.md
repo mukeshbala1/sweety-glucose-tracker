@@ -24,9 +24,13 @@ Sweety is a full-stack blood glucose tracking web application built for the Kenp
 | --- | --- |
 | ![Login page](docs/screenshots/login.png) | ![Register page](docs/screenshots/register.png) |
 
-| Tablet Login (768px) | Mobile Login (390px) | Mobile Register (390px) |
-| --- | --- | --- |
-| ![Tablet login page](docs/screenshots/tablet-login.png) | ![Mobile login page](docs/screenshots/mobile-login.png) | ![Mobile register page](docs/screenshots/mobile-register.png) |
+| Tablet Login (768px) | Tablet Register (768px) |
+| --- | --- |
+| ![Tablet login page](docs/screenshots/tablet-login.png) | ![Tablet register page](docs/screenshots/tablet-register.png) |
+
+| Mobile Login (390px) | Mobile Register (390px) |
+| --- | --- |
+| ![Mobile login page](docs/screenshots/mobile-login.png) | ![Mobile register page](docs/screenshots/mobile-register.png) |
 
 | Mobile Dashboard (390px) | Mobile Reports (390px) |
 | --- | --- |
@@ -164,6 +168,7 @@ Sweety/
 │   ├── public/
 │   │   ├── favicon.svg
 │   │   ├── images/auth-breakfast.jpg
+│   │   ├── images/auth-register.jpg
 │   │   └── images/food-plate.jpg
 │   ├── src/
 │   │   ├── components/
@@ -369,8 +374,8 @@ Backend integration tests enforce a safety check requiring `TEST_DATABASE_URL` t
 - **Calendar `DATE` storage:** Readings are stored as PostgreSQL `DATE` values and selected with `to_char(reading_date, 'YYYY-MM-DD')` to prevent timezone shift bugs.
 - **Default tracking targets disclaimer:** Default fasting (`80-130` mg/dL) and post-meal (`80-180` mg/dL) ranges are user-configured tracking preferences, not personalized medical recommendations.
 - **Port `5001` default:** Chosen so local development avoids macOS AirPlay Receiver on port `5000`.
-- **Food-inspired visual identity:** Minimal editorial food photography (`auth-breakfast.jpg` on authentication pages, `food-plate.jpg` on Overview dashboard) paired with a clean circular balance ring, frosted glass surfaces, and Manrope Variable typography.
-- **Performance:** Route-level `React.lazy` + `Suspense` splitting and Vite `manualChunks` keep the entry bundle at `38.05 kB` (`11.45 kB` gzip) and defer Recharts (`418.24 kB`) until dashboard/report routes are opened.
+- **Food-inspired visual identity:** Unified split glass authentication cards with distinct editorial food photographs (`auth-breakfast.jpg` on Sign in, `auth-register.jpg` on Create account), animated `Sign in` / `Create account` switcher, live password strength indicator, and a clean circular balance ring (`food-plate.jpg`) on the Overview dashboard.
+- **Performance:** Route-level `React.lazy` + `Suspense` splitting and Vite `manualChunks` keep the entry bundle at `38.12 kB` (`11.49 kB` gzip) and defer Recharts (`418.24 kB`) until dashboard/report routes are opened.
 
 ## Known Limitations
 
