@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Droplet, ShieldCheck, SlidersHorizontal, Sparkles } from 'lucide-react';
+import { ArrowLeft, ShieldCheck, SlidersHorizontal, Sparkles } from 'lucide-react';
+import { BrandMark } from '../common/BrandMark';
 import { Container } from '../layout/Container';
 
 const HIGHLIGHTS = [
@@ -66,9 +67,7 @@ export function AuthLayout({ heading, subheading, children, footer }) {
               />
 
               <Link to="/" className="relative flex w-fit items-center gap-3 rounded-2xl">
-                <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-white/20 text-white shadow-inner backdrop-blur-sm">
-                  <Droplet className="h-6 w-6 fill-current" aria-hidden="true" />
-                </span>
+                <BrandMark size="xl" variant="glass" />
                 <div>
                   <span className="block text-2xl font-bold tracking-tight text-white">Sweety</span>
                   <span className="block text-xs font-medium uppercase tracking-[0.14em] text-rosewash-100/80">
@@ -114,9 +113,7 @@ export function AuthLayout({ heading, subheading, children, footer }) {
             >
               {/* Compact mobile/tablet brand bar */}
               <div className="mb-6 flex items-center gap-3 lg:hidden">
-                <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-sweety-ruby text-white shadow-btn-primary">
-                  <Droplet className="h-5 w-5 fill-current" aria-hidden="true" />
-                </span>
+                <BrandMark size="lg" />
                 <div>
                   <span className="block text-xl font-bold leading-tight text-berry-900">
                     Sweety

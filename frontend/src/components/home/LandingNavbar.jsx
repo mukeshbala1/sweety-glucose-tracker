@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Droplet, Menu, X } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { BrandMark } from '../common/BrandMark';
 import { Container } from '../layout/Container';
 
 const NAV_LINKS = [
@@ -40,9 +41,7 @@ export function LandingNavbar() {
               className="inline-flex min-h-touch items-center gap-2.5 rounded-full pr-2 text-berry-900"
               onClick={closeMenu}
             >
-              <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-sweety-ruby text-white shadow-btn-primary">
-                <Droplet className="h-5 w-5 fill-current" aria-hidden="true" />
-              </span>
+              <BrandMark size="md" />
               <span className="text-xl font-bold tracking-tight">Sweety</span>
             </a>
 

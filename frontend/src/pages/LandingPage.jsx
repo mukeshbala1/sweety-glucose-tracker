@@ -4,7 +4,6 @@ import {
   ArrowRight,
   BarChart3,
   Clock3,
-  Droplet,
   History,
   SlidersHorizontal,
   UserPlus,
@@ -13,8 +12,9 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { Container } from '../components/layout/Container';
+import { BrandMark } from '../components/common/BrandMark';
 import { LandingNavbar } from '../components/home/LandingNavbar';
-import { GlassDropletHero } from '../components/home/GlassDroplet';
+import { FoodPlateShowcase } from '../components/home/FoodPlateShowcase';
 
 const FEATURES = [
   {
@@ -134,7 +134,7 @@ export function LandingPage() {
                 transition={{ duration: 0.5, delay: 0.08, ease: 'easeOut' }}
                 className="min-w-0"
               >
-                <GlassDropletHero />
+                <FoodPlateShowcase />
               </motion.div>
             </div>
           </Container>
@@ -260,9 +260,7 @@ export function LandingPage() {
           <div className="sweety-glass rounded-panel px-5 py-6 sm:px-7">
             <div className="flex flex-col justify-between gap-5 md:flex-row md:items-center">
               <div className="flex items-center gap-2.5">
-                <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sweety-ruby text-white shadow-sm">
-                  <Droplet className="h-4 w-4 fill-current" aria-hidden="true" />
-                </span>
+                <BrandMark size="sm" />
                 <div>
                   <span className="block text-base font-bold text-berry-900">Sweety</span>
                   <span className="block text-xs text-berry-500">Personal blood glucose tracking</span>

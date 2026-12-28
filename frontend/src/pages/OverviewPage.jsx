@@ -1,0 +1,340 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { AlertCircle, ArrowRight, Plus } from 'lucide-react';
+import { Area, AreaChart, ResponsiveContainer, Tooltip, YAxis } from 'recharts';
+import { useAuth } from '../context/AuthContext';
+import { useSelectedDate } from '../context/SelectedDateContext';
+import { readingsApi, reportsApi } from '../lib/api';
+import { SLOT_MAP, formatDisplayDate } from '../lib/glucose';
+import { DashboardLayout } from '../components/layout/DashboardLayout';
+import { SurfaceCard } from '../components/layout/SurfaceCard';
+import { FoodPlateRing } from '../components/dashboard/FoodPlateRing';
+import { AnimatedNumber } from '../components/dashboard/AnimatedNumber';
+import { DailyReadingCards } from '../components/dashboard/DailyReadingCards';
+import { ReadingModal } from '../components/dashboard/ReadingModal';
+import { ConfirmDeleteDialog } from '../components/dashboard/ConfirmDeleteDialog';
+
+export function OverviewPage() {
+  const { user } = useAuth();
+  const { selectedDate, dataVersion, notifyDataChanged } = useSelectedDate();
+
+  const [readings, setReadings] = useState([]);
+  const [dailyReport, setDailyReport] = useState(null);
+  const [mtdReport, setMtdReport] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const [modalState, setModalState] = useState({
+    isOpen: false,
+    mode: 'add',
+    reading: null,
+    slot: 'morning_fasting',
+  });
+  const [deleteTarget, setDeleteTarget] = useState(null);
+
+  const loadData = useCallback(
+    async (signal) => {
+      setLoading(true);
+      setError('');
+      try {
+        const [readingsRes, dailyRes, mtdRes] = await Promise.all([
+          readingsApi.listByDate(selectedDate, signal),
+          reportsApi.summary({ period: 'daily', date: selectedDate }, signal),
+          reportsApi.summary({ period: 'mtd', date: selectedDate }, signal),
+        ]);
+        setReadings(readingsRes.readings || []);
+        setDailyReport(dailyRes.report || null);
+        setMtdReport(mtdRes.report || null);
+      } catch (err) {
+        if (err?.name === 'AbortError') return;
+        setError(err?.message || 'Unable to load your glucose overview right now.');
+      } finally {
+        if (!signal?.aborted) {
+          setLoading(false);
+        }
+      }
+    },
+    [selectedDate],
+  );
+
+  useEffect(() => {
+    const controller = new AbortController();
+    loadData(controller.signal);
+    return () => controller.abort();
+  }, [loadData, dataVersion]);
+
+  const readingsBySlot = useMemo(() => {
+    const map = {};
+    readings.forEach((reading) => {
+      map[reading.slot] = reading;
+    });
+    return map;
+  }, [readings]);
+
+  const occupiedSlots = useMemo(() => Object.keys(readingsBySlot), [readingsBySlot]);
+
+  const sparklineData = useMemo(() => {
+    if (dailyReport?.readings?.length >= 2) {
+      return dailyReport.readings.map((r) => ({
+        label: SLOT_MAP[r.slot]?.shortLabel || r.slot,
+        value: r.valueMgDl,
+      }));
+    }
+    if (mtdReport?.dailyAverages?.length) {
+      return mtdReport.dailyAverages.slice(-10).map((d) => ({
+        label: d.date.slice(5),
+        value: d.average,
+      }));
+    }
+    return [];
+  }, [dailyReport, mtdReport]);
+
+  const sparklineCaption =
+    dailyReport?.readings?.length >= 2
+      ? 'Today’s reading trend'
+      : 'Recent daily averages (month-to-date)';
+
+  const openAddModal = (slot = 'morning_fasting') => {
+    setModalState({ isOpen: true, mode: 'add', reading: null, slot });
+  };
+
+  const openEditModal = (reading) => {
+    setModalState({ isOpen: true, mode: 'edit', reading, slot: reading.slot });
+  };
+
+  const handleSaveReading = async (payload) => {
+    if (modalState.mode === 'edit' && modalState.reading) {
+      await readingsApi.update(modalState.reading.id, payload);
+    } else {
+      await readingsApi.create(payload);
+    }
+    notifyDataChanged();
+  };
+
+  const handleDeleteReading = async (reading) => {
+    await readingsApi.remove(reading.id);
+    notifyDataChanged();
+  };
+
+  const stats = dailyReport?.stats || {
+    average: null,
+    highest: null,
+    lowest: null,
+    count: 0,
+  };
+
+  return (
+    <DashboardLayout>
+      {/* Page Header */}
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div className="space-y-1">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ruby-600">
+            {formatDisplayDate(selectedDate)}
+          </p>
+          <h1 className="text-fluid-title font-light leading-tight tracking-tight text-berry-900">
+            Glucose overview
+          </h1>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => openAddModal()}
+          className="sweety-btn-primary text-sm"
+        >
+          <Plus className="h-4 w-4" aria-hidden="true" />
+          Add reading
+        </button>
+      </div>
+
+      {error ? (
+        <div
+          role="alert"
+          className="mb-6 flex items-start gap-2.5 rounded-2xl border border-ruby-300 bg-status-highBg px-4 py-3 text-sm font-medium text-ruby-800"
+        >
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-ruby-600" aria-hidden="true" />
+          <span>{error}</span>
+        </div>
+      ) : null}
+
+      {/* Two Large Primary Panels */}
+      <div className="mb-6 grid grid-cols-1 gap-[var(--grid-gap)] lg:grid-cols-2">
+        {/* LEFT PANEL — DAILY TRACKING */}
+        <SurfaceCard
+          variant="panel"
+          className="flex flex-col items-center justify-between gap-4 p-6 sm:p-8"
+        >
+          <div className="w-full text-left">
+            <h2 className="text-lg font-semibold text-berry-900">Daily tracking</h2>
+            <p className="text-xs text-berry-500">
+              Your four daily slots around today&rsquo;s balance ring.
+            </p>
+          </div>
+
+          <FoodPlateRing
+            readingsBySlot={readingsBySlot}
+            onSelectSlot={(slotKey) => {
+              if (readingsBySlot[slotKey]) {
+                openEditModal(readingsBySlot[slotKey]);
+              } else {
+                openAddModal(slotKey);
+              }
+            }}
+          />
+        </SurfaceCard>
+
+        {/* RIGHT PANEL — DAILY SUMMARY */}
+        <SurfaceCard variant="panel" className="flex flex-col justify-between gap-6 p-6 sm:p-8">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-semibold text-berry-900">Daily summary</h2>
+              <p className="text-xs text-berry-500">
+                {loading ? 'Loading latest values…' : formatDisplayDate(selectedDate)}
+              </p>
+            </div>
+            {dailyReport?.stats?.count > 0 ? (
+              <span className="rounded-full bg-status-targetBg px-3 py-1 text-xs font-semibold text-status-target">
+                {dailyReport.inTargetCount} in target
+              </span>
+            ) : null}
+          </div>
+
+          {/* 2x2 Statistics Grid */}
+          <div className="grid grid-cols-2 gap-3 sm:gap-4">
+            <div className="rounded-card border border-white/95 bg-white/65 p-4 shadow-sm">
+              <p className="text-xs font-semibold uppercase tracking-[0.08em] text-berry-400">
+                Average
+              </p>
+              <p className="numeric-light mt-1.5 text-fluid-stat leading-none text-ruby-600">
+                <AnimatedNumber value={stats.average} decimals={1} />
+              </p>
+              <p className="mt-1 text-xs text-berry-500">
+                {stats.average !== null ? 'mg/dL' : 'No data yet'}
+              </p>
+            </div>
+
+            <div className="rounded-card border border-white/95 bg-white/65 p-4 shadow-sm">
+              <p className="text-xs font-semibold uppercase tracking-[0.08em] text-berry-400">
+                Highest
+              </p>
+              <p className="numeric-light mt-1.5 text-fluid-stat leading-none text-berry-900">
+                <AnimatedNumber value={stats.highest} />
+              </p>
+              <p className="mt-1 text-xs text-berry-500">
+                {stats.highest !== null ? 'mg/dL' : 'No data yet'}
+              </p>
+            </div>
+
+            <div className="rounded-card border border-white/95 bg-white/65 p-4 shadow-sm">
+              <p className="text-xs font-semibold uppercase tracking-[0.08em] text-berry-400">
+                Lowest
+              </p>
+              <p className="numeric-light mt-1.5 text-fluid-stat leading-none text-berry-900">
+                <AnimatedNumber value={stats.lowest} />
+              </p>
+              <p className="mt-1 text-xs text-berry-500">
+                {stats.lowest !== null ? 'mg/dL' : 'No data yet'}
+              </p>
+            </div>
+
+            <div className="rounded-card border border-white/95 bg-white/65 p-4 shadow-sm">
+              <p className="text-xs font-semibold uppercase tracking-[0.08em] text-berry-400">
+                Count
+              </p>
+              <p className="numeric-light mt-1.5 text-fluid-stat leading-none text-berry-900">
+                <AnimatedNumber value={stats.count} />
+              </p>
+              <p className="mt-1 text-xs text-berry-500">
+                {stats.count === 1 ? 'reading' : 'readings'}
+              </p>
+            </div>
+          </div>
+
+          {/* Compact Dynamic Sparkline */}
+          <div className="rounded-card border border-white/90 bg-white/55 p-4">
+            <p className="mb-2 text-xs font-semibold text-berry-500">{sparklineCaption}</p>
+            {sparklineData.length >= 2 ? (
+              <div className="h-[108px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={sparklineData} margin={{ top: 6, right: 6, left: 6, bottom: 2 }}>
+                    <defs>
+                      <linearGradient id="sweetySparkFill" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#C8102E" stopOpacity={0.28} />
+                        <stop offset="100%" stopColor="#C8102E" stopOpacity={0.02} />
+                      </linearGradient>
+                    </defs>
+                    <YAxis hide domain={['dataMin - 10', 'dataMax + 10']} />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: 'rgba(255,255,255,0.96)',
+                        border: '1px solid rgba(250,221,226,0.95)',
+                        borderRadius: '14px',
+                        boxShadow: '0 10px 24px -10px rgba(140,15,42,0.2)',
+                        fontSize: '12px',
+                      }}
+                      formatter={(val) => [`${val} mg/dL`, 'Glucose']}
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey="value"
+                      stroke="#C8102E"
+                      strokeWidth={2.5}
+                      fill="url(#sweetySparkFill)"
+                      dot={{ r: 3.5, fill: '#C8102E', stroke: '#FFFFFF', strokeWidth: 1.5 }}
+                      activeDot={{ r: 5, fill: '#8C0F2A', stroke: '#FFFFFF', strokeWidth: 2 }}
+                      isAnimationActive
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            ) : (
+              <p className="py-5 text-center text-xs text-berry-400">
+                Log at least two readings to see your trend sparkline.
+              </p>
+            )}
+          </div>
+
+          <Link to="/reports" className="sweety-btn-primary w-full text-sm">
+            View reports
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        </SurfaceCard>
+      </div>
+
+      {/* Four Daily Reading Cards */}
+      <section aria-label="Daily reading slots">
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <h2 className="text-lg font-semibold text-berry-900">Today&rsquo;s reading slots</h2>
+          <span className="text-xs font-medium text-berry-500">
+            Targets: {user?.targets?.fastingMin}&ndash;{user?.targets?.fastingMax} fasting &middot;{' '}
+            {user?.targets?.postmealMin}&ndash;{user?.targets?.postmealMax} after meals
+          </span>
+        </div>
+
+        <DailyReadingCards
+          readingsBySlot={readingsBySlot}
+          targets={user?.targets}
+          onAdd={openAddModal}
+          onEdit={openEditModal}
+          onDelete={(reading) => setDeleteTarget(reading)}
+        />
+      </section>
+
+      <ReadingModal
+        isOpen={modalState.isOpen}
+        mode={modalState.mode}
+        initialReading={modalState.reading}
+        defaultDate={selectedDate}
+        defaultSlot={modalState.slot}
+        occupiedSlots={occupiedSlots}
+        onClose={() => setModalState((prev) => ({ ...prev, isOpen: false }))}
+        onSave={handleSaveReading}
+      />
+
+      <ConfirmDeleteDialog
+        reading={deleteTarget}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={handleDeleteReading}
+      />
+    </DashboardLayout>
+  );
+}

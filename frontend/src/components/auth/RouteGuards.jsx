@@ -1,6 +1,6 @@
 import { Navigate, useLocation } from 'react-router-dom';
-import { Droplet } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { BrandMark } from '../common/BrandMark';
 
 function FullScreenLoading() {
   return (
@@ -9,9 +9,7 @@ function FullScreenLoading() {
       role="status"
       aria-live="polite"
     >
-      <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-sweety-ruby text-white shadow-btn-primary">
-        <Droplet className="h-6 w-6 fill-current" aria-hidden="true" />
-      </span>
+      <BrandMark size="xl" />
       <p className="text-sm font-medium text-berry-500">Checking your Sweety session&hellip;</p>
     </div>
   );

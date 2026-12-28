@@ -1,19 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
   <defs>
-    <linearGradient id="dropGrad" x1="16" y1="6" x2="48" y2="58" gradientUnits="userSpaceOnUse">
+    <linearGradient id="brandBg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#D61F3C" />
-      <stop offset="52%" stop-color="#C8102E" />
       <stop offset="100%" stop-color="#8C0F2A" />
     </linearGradient>
   </defs>
-  <path
-    d="M32 6C32 6 12 28.4 12 41.2C12 51.6 20.95 59 32 59C43.05 59 52 51.6 52 41.2C52 28.4 32 6 32 6Z"
-    fill="url(#dropGrad)"
-  />
-  <path
-    d="M23 36C21.2 40.5 22.1 45.8 25.4 49"
-    stroke="rgba(255,247,247,0.78)"
-    stroke-width="3.2"
-    stroke-linecap="round"
-  />
+  <rect x="4" y="4" width="56" height="56" rx="18" fill="url(#brandBg)" />
+  <circle cx="32" cy="32" r="15" stroke="#FFF7F7" stroke-width="4" stroke-dasharray="18 6" stroke-linecap="round" />
+  <circle cx="32" cy="32" r="5" fill="#FFF7F7" />
 </svg>

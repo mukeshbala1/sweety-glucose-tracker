@@ -126,14 +126,14 @@
   left: 0.75rem;
 }
 
-/* 3D ruby glass droplet ambient motion (disabled automatically for reduced-motion users) */
+/* Food plate ambient float (disabled automatically for reduced-motion users) */
 @keyframes sweety-float {
   0%,
   100% {
     transform: translateY(0px);
   }
   50% {
-    transform: translateY(-10px);
+    transform: translateY(-9px);
   }
 }
 
@@ -147,79 +147,23 @@
   }
 }
 
-@keyframes sweety-wave-a {
-  0% {
-    transform: translateX(0px);
-  }
-  100% {
-    transform: translateX(-120px);
-  }
-}
-
-@keyframes sweety-wave-b {
-  0% {
-    transform: translateX(-120px);
-  }
-  100% {
-    transform: translateX(0px);
-  }
-}
-
-@keyframes sweety-bubble-rise {
-  0% {
-    transform: translateY(0px) scale(0.9);
-    opacity: 0;
-  }
-  20% {
-    opacity: 0.7;
-  }
-  80% {
-    opacity: 0.5;
-  }
-  100% {
-    transform: translateY(-76px) scale(1.1);
-    opacity: 0;
-  }
-}
-
-@keyframes sweety-shadow-pulse {
+@keyframes sweety-orbit-sway {
   0%,
   100% {
-    transform: scaleX(1);
-    opacity: 0.3;
+    transform: rotate(-16deg);
   }
   50% {
-    transform: scaleX(0.9);
-    opacity: 0.2;
+    transform: rotate(-12deg);
   }
 }
 
-.droplet-float {
+.plate-float {
   animation: sweety-float 5.2s ease-in-out infinite;
 }
 
-.droplet-shadow {
-  animation: sweety-shadow-pulse 5.2s ease-in-out infinite;
-}
-
-.droplet-wave-a {
-  animation: sweety-wave-a 6.5s linear infinite;
-}
-
-.droplet-wave-b {
-  animation: sweety-wave-b 8.5s linear infinite;
-}
-
-.droplet-bubble-1 {
-  animation: sweety-bubble-rise 4.6s ease-in infinite;
-}
-
-.droplet-bubble-2 {
-  animation: sweety-bubble-rise 5.4s ease-in 1.4s infinite;
-}
-
-.droplet-bubble-3 {
-  animation: sweety-bubble-rise 4.2s ease-in 2.5s infinite;
+.orbit-sway {
+  transform-origin: 180px 180px;
+  animation: sweety-orbit-sway 9s ease-in-out infinite;
 }
 
 .sample-float-a {

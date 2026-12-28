@@ -113,3 +113,43 @@ export const usersApi = {
     });
   },
 };
+
+export const readingsApi = {
+  listByDate(date, signal) {
+    return apiRequest(`/readings?date=${encodeURIComponent(date)}`, { signal });
+  },
+  listRange(from, to, signal) {
+    return apiRequest(
+      `/readings?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
+      { signal },
+    );
+  },
+  get(id, signal) {
+    return apiRequest(`/readings/${encodeURIComponent(id)}`, { signal });
+  },
+  create(payload) {
+    return apiRequest('/readings', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+  update(id, payload) {
+    return apiRequest(`/readings/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+  },
+  remove(id) {
+    return apiRequest(`/readings/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    });
+  },
+};
+
+export const reportsApi = {
+  summary({ period, date }, signal) {
+    const params = new URLSearchParams({ period });
+    if (date) params.set('date', date);
+    return apiRequest(`/reports/summary?${params.toString()}`, { signal });
+  },
+};
