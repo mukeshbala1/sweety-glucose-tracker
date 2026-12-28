@@ -241,7 +241,7 @@ export function TargetSettingsForm() {
                 Saving&hellip;
               </>
             ) : (
-              'Save target settings'
+              'Save settings'
             )}
           </button>
 
@@ -250,7 +250,7 @@ export function TargetSettingsForm() {
             onClick={handleResetDefaults}
             className="sweety-btn-glass text-sm"
           >
-            Reset to defaults
+            Restore defaults
           </button>
         </div>
       </form>

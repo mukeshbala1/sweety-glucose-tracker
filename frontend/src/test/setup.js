@@ -13,3 +13,11 @@ if (!globalThis.matchMedia) {
     dispatchEvent: vi.fn(),
   }));
 }
+
+if (!globalThis.ResizeObserver) {
+  globalThis.ResizeObserver = class ResizeObserver {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+}

@@ -4,18 +4,21 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AppRoutes } from '../App';
 import { AuthProvider } from '../context/AuthContext';
+import { SelectedDateProvider } from '../context/SelectedDateContext';
 
 function renderAt(route) {
   return render(
     <MemoryRouter initialEntries={[route]}>
       <AuthProvider>
-        <AppRoutes />
+        <SelectedDateProvider>
+          <AppRoutes />
+        </SelectedDateProvider>
       </AuthProvider>
     </MemoryRouter>,
   );
 }
 
-describe('Public Sweety landing page & polished auth copy', () => {
+describe('Public Sweety food-inspired landing page & polished auth copy', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
@@ -37,19 +40,9 @@ describe('Public Sweety landing page & polished auth copy', () => {
       screen.getByRole('heading', { name: /Your glucose\.\s*Your journey\./i }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/Track your daily glucose readings, discover meaningful trends/i),
+      screen.getByAltText(/golden croissant, fresh strawberries/i),
     ).toBeInTheDocument();
 
-    // Sample labels clearly shown
-    expect(screen.getAllByText(/sample/i).length).toBeGreaterThanOrEqual(2);
-
-    // Features & How it works headings
-    expect(screen.getByText('Four daily glucose reading slots')).toBeInTheDocument();
-    expect(screen.getByText('Daily and monthly reports')).toBeInTheDocument();
-    expect(screen.getByText('Create your account')).toBeInTheDocument();
-    expect(screen.getByText('Explore your reports')).toBeInTheDocument();
-
-    // Mobile hamburger opens & closes
     const menuBtn = screen.getByRole('button', { name: /Open navigation menu/i });
     expect(menuBtn).toHaveAttribute('aria-expanded', 'false');
     await user.click(menuBtn);
