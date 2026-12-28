@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertCircle, ArrowRight, Plus } from 'lucide-react';
-import { Area, AreaChart, ResponsiveContainer, Tooltip, YAxis } from 'recharts';
+import { useReducedMotion } from 'framer-motion';
+import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useAuth } from '../context/AuthContext';
 import { useSelectedDate } from '../context/SelectedDateContext';
 import { readingsApi, reportsApi } from '../lib/api';
@@ -17,6 +18,7 @@ import { ConfirmDeleteDialog } from '../components/dashboard/ConfirmDeleteDialog
 export function OverviewPage() {
   const { user } = useAuth();
   const { selectedDate, dataVersion, notifyDataChanged } = useSelectedDate();
+  const prefersReducedMotion = useReducedMotion();
 
   const [readings, setReadings] = useState([]);
   const [dailyReport, setDailyReport] = useState(null);
@@ -255,13 +257,14 @@ export function OverviewPage() {
             {sparklineData.length >= 2 ? (
               <div className="h-[108px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={sparklineData} margin={{ top: 6, right: 6, left: 6, bottom: 2 }}>
+                  <AreaChart data={sparklineData} margin={{ top: 8, right: 8, left: 8, bottom: 2 }}>
                     <defs>
                       <linearGradient id="sweetySparkFill" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="0%" stopColor="#C8102E" stopOpacity={0.28} />
                         <stop offset="100%" stopColor="#C8102E" stopOpacity={0.02} />
                       </linearGradient>
                     </defs>
+                    <XAxis dataKey="label" hide />
                     <YAxis hide domain={['dataMin - 10', 'dataMax + 10']} />
                     <Tooltip
                       contentStyle={{
@@ -281,7 +284,7 @@ export function OverviewPage() {
                       fill="url(#sweetySparkFill)"
                       dot={{ r: 3.5, fill: '#C8102E', stroke: '#FFFFFF', strokeWidth: 1.5 }}
                       activeDot={{ r: 5, fill: '#8C0F2A', stroke: '#FFFFFF', strokeWidth: 2 }}
-                      isAnimationActive
+                      isAnimationActive={!prefersReducedMotion}
                     />
                   </AreaChart>
                 </ResponsiveContainer>

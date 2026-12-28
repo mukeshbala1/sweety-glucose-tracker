@@ -174,13 +174,19 @@ npm test
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for full request/response shapes, error codes, and database constraints.
 
-## Notes
+## Notes & Future Improvements
 
 - **Port `5001` default:** Local backend development uses `PORT=5001` (with Vite proxying `/api` → `http://localhost:5001`) to avoid conflicting with macOS AirPlay Receiver on port `5000`.
 - **Timezone & dates:** Readings store calendar `DATE` values (`YYYY-MM-DD`, returned via `to_char` to prevent timezone drift). Future-date rejection uses `APP_TIMEZONE` (e.g. `Asia/Kolkata`).
-- **Demo data:** Seeded readings are 100% synthetic (never real patient data). Re-running `npm run db:seed` is idempotent.
+- **Demo data:** Seeded readings are 100% synthetic (never real patient data). Re-running `npm run db:seed` is idempotent and fills missing days relative to the current date without duplicating or deleting existing rows.
 - **Target ranges disclaimer:** Default fasting (`80–130` mg/dL) and post-meal (`80–180` mg/dL) ranges are **user-configured tracking preferences only, not personalized medical recommendations**.
 - **Security:** JWT tokens live exclusively in `HttpOnly` cookies (never `localStorage`/`sessionStorage`), paired with double-submit CSRF tokens on state-changing requests. Never commit `.env` files.
+- **Future improvements:**
+  - Export monthly reports to CSV / PDF
+  - Optional WebP/AVIF asset encoding in CI build pipeline
+  - Automated Playwright E2E workflow in GitHub Actions
+  - Email-based password reset flow and optional reminders
+  - Upgrade dev-only test tooling (`vitest`/`vite`) to latest major versions when compatible
 
 ## Design System & Accessibility
 

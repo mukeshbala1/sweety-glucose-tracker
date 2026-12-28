@@ -3,7 +3,6 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   BarChart3,
-  Calendar,
   LayoutDashboard,
   ListChecks,
   LogOut,
@@ -68,7 +67,7 @@ export function DashboardLayout({ children }) {
         Skip to content
       </a>
 
-      <header className="sticky top-0 z-40 w-full pt-[max(0.75rem,env(safe-area-inset-top))]">
+      <header className="sticky top-0 z-40 w-full bg-gradient-to-b from-rosewash-50/90 via-rosewash-50/55 to-transparent pb-1 pt-[max(0.75rem,env(safe-area-inset-top))]">
         <Container>
           <nav
             aria-label="Workspace navigation"
@@ -100,8 +99,7 @@ export function DashboardLayout({ children }) {
               {/* Right Utilities */}
               <div className="flex items-center gap-2">
                 {/* Functional Date Selector (compact on mobile, inline on sm+) */}
-                <label className="hidden min-h-touch items-center gap-2 rounded-full border border-white/95 bg-white/80 px-3 shadow-sm sm:inline-flex">
-                  <Calendar className="h-4 w-4 shrink-0 text-ruby-600" aria-hidden="true" />
+                <label className="hidden min-h-touch items-center rounded-full border border-white/95 bg-white/85 px-3.5 shadow-sm sm:inline-flex">
                   <span className="sr-only">Selected date</span>
                   <input
                     type="date"
@@ -109,7 +107,7 @@ export function DashboardLayout({ children }) {
                     max={today}
                     onChange={(e) => setSelectedDate(e.target.value)}
                     aria-label="Selected date"
-                    className="bg-transparent text-xs font-semibold text-berry-900 focus:outline-none sm:text-sm"
+                    className="min-h-touch bg-transparent text-xs font-semibold text-berry-900 focus:outline-none sm:text-sm"
                   />
                 </label>
 
@@ -161,8 +159,7 @@ export function DashboardLayout({ children }) {
                 className="mt-3 space-y-2 border-t border-berry-200/50 pt-3 lg:hidden"
               >
                 {/* Date picker for narrow phones */}
-                <label className="flex min-h-touch w-full items-center gap-2.5 rounded-2xl border border-white/95 bg-white/80 px-4 sm:hidden">
-                  <Calendar className="h-4 w-4 shrink-0 text-ruby-600" aria-hidden="true" />
+                <label className="flex min-h-touch w-full items-center gap-2.5 rounded-2xl border border-white/95 bg-white/85 px-4 sm:hidden">
                   <span className="text-xs font-semibold text-berry-500">Date</span>
                   <input
                     type="date"
@@ -170,7 +167,7 @@ export function DashboardLayout({ children }) {
                     max={today}
                     onChange={(e) => setSelectedDate(e.target.value)}
                     aria-label="Selected date"
-                    className="ml-auto bg-transparent text-sm font-semibold text-berry-900 focus:outline-none"
+                    className="ml-auto min-h-touch bg-transparent text-sm font-semibold text-berry-900 focus:outline-none"
                   />
                 </label>
 

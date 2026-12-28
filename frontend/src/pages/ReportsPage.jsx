@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useReducedMotion } from 'framer-motion';
 import { AlertCircle } from 'lucide-react';
 import {
   Bar,
@@ -26,6 +27,7 @@ const PERIOD_TABS = [
 
 export function ReportsPage() {
   const { selectedDate, dataVersion } = useSelectedDate();
+  const prefersReducedMotion = useReducedMotion();
   const [period, setPeriod] = useState('mtd');
   const [report, setReport] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -223,8 +225,12 @@ export function ReportsPage() {
                     <CartesianGrid strokeDasharray="3 3" stroke="rgba(125,74,86,0.12)" />
                     <XAxis dataKey="label" tick={{ fill: '#7D4A56', fontSize: 11 }} />
                     <YAxis
+                      allowDecimals={false}
                       tick={{ fill: '#7D4A56', fontSize: 11 }}
-                      domain={['dataMin - 15', 'dataMax + 15']}
+                      domain={[
+                        (dataMin) => Math.max(0, Math.floor((dataMin - 15) / 10) * 10),
+                        (dataMax) => Math.ceil((dataMax + 15) / 10) * 10,
+                      ]}
                     />
                     <Tooltip
                       contentStyle={tooltipStyle}
@@ -237,6 +243,7 @@ export function ReportsPage() {
                       strokeWidth={3}
                       dot={{ r: 4, fill: '#C8102E', stroke: '#FFFFFF', strokeWidth: 2 }}
                       activeDot={{ r: 6, fill: '#8C0F2A', stroke: '#FFFFFF', strokeWidth: 2 }}
+                      isAnimationActive={!prefersReducedMotion}
                     />
                   </LineChart>
                 </ResponsiveContainer>
@@ -255,8 +262,9 @@ export function ReportsPage() {
                     <CartesianGrid strokeDasharray="3 3" stroke="rgba(125,74,86,0.12)" />
                     <XAxis dataKey="label" tick={{ fill: '#7D4A56', fontSize: 11 }} />
                     <YAxis
+                      allowDecimals={false}
                       tick={{ fill: '#7D4A56', fontSize: 11 }}
-                      domain={[0, 'dataMax + 20']}
+                      domain={[0, (dataMax) => Math.ceil((dataMax + 20) / 10) * 10]}
                     />
                     <Tooltip
                       contentStyle={tooltipStyle}
@@ -265,7 +273,13 @@ export function ReportsPage() {
                         'Daily avg',
                       ]}
                     />
-                    <Bar dataKey="average" fill="#C8102E" radius={[8, 8, 2, 2]} maxBarSize={36} />
+                    <Bar
+                      dataKey="average"
+                      fill="#C8102E"
+                      radius={[8, 8, 2, 2]}
+                      maxBarSize={36}
+                      isAnimationActive={!prefersReducedMotion}
+                    />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
