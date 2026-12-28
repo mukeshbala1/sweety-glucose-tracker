@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AlertCircle, ArrowRight, Loader2 } from 'lucide-react';
+import { AlertCircle, ArrowRight, Check, Loader2, LockKeyhole, Mail, User } from 'lucide-react';
 import { AuthLayout } from '../components/auth/AuthLayout';
 import { PasswordInput } from '../components/auth/PasswordInput';
 import { useAuth } from '../context/AuthContext';
@@ -93,10 +93,21 @@ export function RegisterPage() {
     }
   };
 
+  const hasMinLen = form.password.length >= MIN_PASSWORD_LENGTH;
+  const passwordsMatch =
+    Boolean(form.confirmPassword) && form.confirmPassword === form.password;
+
   return (
     <AuthLayout
       heading="Create your account"
       subheading="Start your daily glucose tracking journey."
+      media={{
+        src: '/images/auth-register.jpg',
+        alt: 'Glass jar of vanilla chia pudding layered with fresh berries, sourdough toast with ricotta and berries, and a delicate cup of golden tea on blush marble',
+        kicker: 'Fresh start',
+        title: 'Start simple. Stay consistent.',
+        text: 'Log daily readings, spot gentle trends, and keep your ranges personal.',
+      }}
       footer={
         <>
           Already have an account?{' '}
@@ -109,7 +120,7 @@ export function RegisterPage() {
         </>
       }
     >
-      <form onSubmit={handleSubmit} noValidate className="space-y-4">
+      <form onSubmit={handleSubmit} noValidate className="space-y-3.5">
         {serverError ? (
           <div
             role="alert"
@@ -121,24 +132,30 @@ export function RegisterPage() {
         ) : null}
 
         <div className="space-y-1.5">
-          <label htmlFor="register-name" className="block text-sm font-semibold text-berry-900">
+          <label htmlFor="register-name" className="block text-[13px] font-semibold text-berry-900">
             Full name
           </label>
-          <input
-            id="register-name"
-            name="name"
-            type="text"
-            autoComplete="name"
-            value={form.name}
-            onChange={handleChange}
-            placeholder="Maya Patel"
-            required
-            aria-invalid={Boolean(errors.name)}
-            aria-describedby={errors.name ? 'register-name-error' : undefined}
-            className={`min-h-touch w-full rounded-2xl border bg-white/90 px-4 text-base text-berry-900 placeholder:text-berry-400 transition-all duration-150 focus:border-ruby-500/80 focus:bg-white focus:outline-none focus:ring-4 focus:ring-ruby-500/15 ${
-              errors.name ? 'border-ruby-600' : 'border-berry-200/70 hover:border-berry-300/80'
-            }`}
-          />
+          <div className="relative flex items-center">
+            <User
+              className="pointer-events-none absolute left-3.5 h-4 w-4 text-berry-400"
+              aria-hidden="true"
+            />
+            <input
+              id="register-name"
+              name="name"
+              type="text"
+              autoComplete="name"
+              value={form.name}
+              onChange={handleChange}
+              placeholder="Mukesh Bala"
+              required
+              aria-invalid={Boolean(errors.name)}
+              aria-describedby={errors.name ? 'register-name-error' : undefined}
+              className={`min-h-touch w-full rounded-2xl border bg-white pl-10 pr-4 text-base text-berry-900 placeholder:text-berry-400 transition-all duration-150 focus:border-ruby-500/80 focus:outline-none focus:ring-4 focus:ring-ruby-500/15 ${
+                errors.name ? 'border-ruby-600' : 'border-berry-200/80 hover:border-berry-300'
+              }`}
+            />
+          </div>
           {errors.name ? (
             <p id="register-name-error" role="alert" className="text-xs font-medium text-ruby-600">
               {errors.name}
@@ -147,24 +164,30 @@ export function RegisterPage() {
         </div>
 
         <div className="space-y-1.5">
-          <label htmlFor="register-email" className="block text-sm font-semibold text-berry-900">
+          <label htmlFor="register-email" className="block text-[13px] font-semibold text-berry-900">
             Email address
           </label>
-          <input
-            id="register-email"
-            name="email"
-            type="email"
-            autoComplete="email"
-            value={form.email}
-            onChange={handleChange}
-            placeholder="you@example.com"
-            required
-            aria-invalid={Boolean(errors.email)}
-            aria-describedby={errors.email ? 'register-email-error' : undefined}
-            className={`min-h-touch w-full rounded-2xl border bg-white/90 px-4 text-base text-berry-900 placeholder:text-berry-400 transition-all duration-150 focus:border-ruby-500/80 focus:bg-white focus:outline-none focus:ring-4 focus:ring-ruby-500/15 ${
-              errors.email ? 'border-ruby-600' : 'border-berry-200/70 hover:border-berry-300/80'
-            }`}
-          />
+          <div className="relative flex items-center">
+            <Mail
+              className="pointer-events-none absolute left-3.5 h-4 w-4 text-berry-400"
+              aria-hidden="true"
+            />
+            <input
+              id="register-email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              value={form.email}
+              onChange={handleChange}
+              placeholder="you@example.com"
+              required
+              aria-invalid={Boolean(errors.email)}
+              aria-describedby={errors.email ? 'register-email-error' : undefined}
+              className={`min-h-touch w-full rounded-2xl border bg-white pl-10 pr-4 text-base text-berry-900 placeholder:text-berry-400 transition-all duration-150 focus:border-ruby-500/80 focus:outline-none focus:ring-4 focus:ring-ruby-500/15 ${
+                errors.email ? 'border-ruby-600' : 'border-berry-200/80 hover:border-berry-300'
+              }`}
+            />
+          </div>
           {errors.email ? (
             <p id="register-email-error" role="alert" className="text-xs font-medium text-ruby-600">
               {errors.email}
@@ -181,6 +204,7 @@ export function RegisterPage() {
           autoComplete="new-password"
           placeholder="At least 8 characters"
           hint="Use 8 or more characters."
+          showStrength
           error={errors.password}
         />
 
@@ -195,10 +219,31 @@ export function RegisterPage() {
           error={errors.confirmPassword}
         />
 
+        {(form.password || form.confirmPassword) ? (
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-0.5 text-xs">
+            <span
+              className={`inline-flex items-center gap-1 font-medium ${
+                hasMinLen ? 'text-status-target' : 'text-berry-400'
+              }`}
+            >
+              <Check className="h-3.5 w-3.5" aria-hidden="true" />
+              8+ characters
+            </span>
+            <span
+              className={`inline-flex items-center gap-1 font-medium ${
+                passwordsMatch ? 'text-status-target' : 'text-berry-400'
+              }`}
+            >
+              <Check className="h-3.5 w-3.5" aria-hidden="true" />
+              Passwords match
+            </span>
+          </div>
+        ) : null}
+
         <button
           type="submit"
           disabled={submitting}
-          className="inline-flex min-h-touch w-full items-center justify-center gap-2 rounded-full bg-sweety-ruby px-6 text-sm font-semibold text-white shadow-[0_10px_22px_-12px_rgba(140,15,42,0.55)] transition-all duration-150 hover:brightness-105 active:translate-y-px active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-65"
+          className="mt-1 inline-flex min-h-touch w-full items-center justify-center gap-2 rounded-full bg-sweety-ruby px-6 text-sm font-semibold text-white shadow-[0_12px_24px_-12px_rgba(140,15,42,0.55)] transition-all duration-150 hover:brightness-105 active:translate-y-px active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-65"
         >
           {submitting ? (
             <>
@@ -212,6 +257,11 @@ export function RegisterPage() {
             </>
           )}
         </button>
+
+        <p className="flex items-center justify-center gap-1.5 pt-1 text-center text-xs text-berry-400">
+          <LockKeyhole className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span>Private to your account &middot; Secure cookie session</span>
+        </p>
       </form>
     </AuthLayout>
   );
