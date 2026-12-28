@@ -5,7 +5,7 @@ import { env } from '../config/env.js';
 import { runMigrations } from '../db/migrate.js';
 import { closePool, createPool } from '../db/pool.js';
 import { createAuthRateLimiter } from '../middleware/rateLimit.js';
-import { getTodayInTimezone } from '../utils/readingsValidation.js';
+import { getTodayInTimezone, validateReadingInput } from '../utils/readingsValidation.js';
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL || '';
 const describeIfDb = testDatabaseUrl ? describe : describe.skip;
@@ -317,12 +317,28 @@ describeIfDb('Phase 3A Glucose Readings CRUD API (sweety_test)', () => {
     expect(page2.body.readings[0].readingDate).toBe(twoDaysAgo);
     expect(page2.body.pagination.hasMore).toBe(false);
 
+    // Combined server-side slot filter + pagination totals computed after filter
+    const filteredPage = await request(app)
+      .get(`/api/readings?from=${twoDaysAgo}&to=${today}&slot=after_lunch&page=1&limit=12`)
+      .set('Cookie', alice.cookies);
+    expect(filteredPage.status).toBe(200);
+    expect(filteredPage.body.count).toBe(1);
+    expect(filteredPage.body.readings[0].slot).toBe('after_lunch');
+    expect(filteredPage.body.pagination).toEqual({
+      page: 1,
+      limit: 12,
+      total: 1,
+      totalPages: 1,
+      hasMore: false,
+    });
+
     const badQueries = [
       '/api/readings',
       `/api/readings?from=${today}`,
       `/api/readings?from=${today}&to=${yesterday}`,
       `/api/readings?date=${today}&from=${yesterday}&to=${today}`,
       '/api/readings?date=2026-02-30',
+      `/api/readings?from=${twoDaysAgo}&to=${today}&slot=bedtime&page=1&limit=12`,
       `/api/readings?from=${twoDaysAgo}&to=${today}&page=0&limit=10`,
       `/api/readings?from=${twoDaysAgo}&to=${today}&page=1&limit=101`,
     ];
@@ -430,5 +446,27 @@ describeIfDb('Phase 3A Glucose Readings CRUD API (sweety_test)', () => {
       .set('Cookie', alice.cookies);
     expect(aliceCheck.status).toBe(200);
     expect(aliceCheck.body.reading.valueMgDl).toBe(105);
+  });
+
+  it('validates future dates across timezone boundaries accurately', () => {
+    // 2026-12-27T20:00:00Z is already 2026-12-28 01:30 IST (Asia/Kolkata),
+    // still 2026-12-27 in UTC and 2026-12-27 15:00 in America/New_York
+    const boundaryInstant = new Date('2026-12-27T20:00:00Z');
+    expect(getTodayInTimezone('Asia/Kolkata', boundaryInstant)).toBe('2026-12-28');
+    expect(getTodayInTimezone('UTC', boundaryInstant)).toBe('2026-12-27');
+    expect(getTodayInTimezone('America/New_York', boundaryInstant)).toBe('2026-12-27');
+
+    const validInIst = validateReadingInput(
+      { readingDate: '2026-12-28', slot: 'morning_fasting', valueMgDl: 105 },
+      { timeZone: 'Asia/Kolkata', now: boundaryInstant },
+    );
+    expect(validInIst.valid).toBe(true);
+
+    const futureInUtc = validateReadingInput(
+      { readingDate: '2026-12-28', slot: 'morning_fasting', valueMgDl: 105 },
+      { timeZone: 'UTC', now: boundaryInstant },
+    );
+    expect(futureInUtc.valid).toBe(false);
+    expect(futureInUtc.errors).toHaveProperty('readingDate');
   });
 });

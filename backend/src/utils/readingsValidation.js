@@ -175,6 +175,17 @@ export function validateReadingQuery(query = {}) {
     errors.range = '"from" date must be earlier than or equal to "to" date.';
   }
 
+  // Optional server-side slot filter
+  let slot = null;
+  if (query.slot !== undefined && query.slot !== '' && query.slot !== 'all') {
+    const rawSlot = typeof query.slot === 'string' ? query.slot.trim() : '';
+    if (!ALLOWED_SLOTS.includes(rawSlot)) {
+      errors.slot = `Query parameter "slot" must be one of: ${ALLOWED_SLOTS.join(', ')}.`;
+    } else {
+      slot = rawSlot;
+    }
+  }
+
   // Optional server-side pagination parameters (page & limit)
   let page = null;
   let limit = null;
@@ -202,7 +213,7 @@ export function validateReadingQuery(query = {}) {
     return { valid: false, errors };
   }
 
-  return { valid: true, mode: 'range', from, to, page, limit };
+  return { valid: true, mode: 'range', from, to, slot, page, limit };
 }
 
 export function formatReading(row) {

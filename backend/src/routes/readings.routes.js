@@ -70,8 +70,18 @@ router.get('/', async (req, res, next) => {
       });
     }
 
+    const params = [req.user.id, queryValidation.from, queryValidation.to];
+    let slotFilterSql = '';
+    if (queryValidation.slot) {
+      params.push(queryValidation.slot);
+      slotFilterSql = ` AND slot = $${params.length}`;
+    }
+
     if (queryValidation.page !== null && queryValidation.limit !== null) {
       const offset = (queryValidation.page - 1) * queryValidation.limit;
+      const limitIdx = params.length + 1;
+      const offsetIdx = params.length + 2;
+
       const [countRes, pageRes] = await Promise.all([
         pool.query(
           `
@@ -79,9 +89,9 @@ router.get('/', async (req, res, next) => {
             FROM glucose_readings
             WHERE user_id = $1
               AND reading_date >= $2
-              AND reading_date <= $3;
+              AND reading_date <= $3${slotFilterSql};
           `,
-          [req.user.id, queryValidation.from, queryValidation.to],
+          params,
         ),
         pool.query(
           `
@@ -89,11 +99,11 @@ router.get('/', async (req, res, next) => {
             FROM glucose_readings
             WHERE user_id = $1
               AND reading_date >= $2
-              AND reading_date <= $3
+              AND reading_date <= $3${slotFilterSql}
             ORDER BY reading_date DESC, ${SLOT_ORDER_SQL}
-            LIMIT $4 OFFSET $5;
+            LIMIT $${limitIdx} OFFSET $${offsetIdx};
           `,
-          [req.user.id, queryValidation.from, queryValidation.to, queryValidation.limit, offset],
+          [...params, queryValidation.limit, offset],
         ),
       ]);
 
@@ -120,10 +130,10 @@ router.get('/', async (req, res, next) => {
         FROM glucose_readings
         WHERE user_id = $1
           AND reading_date >= $2
-          AND reading_date <= $3
+          AND reading_date <= $3${slotFilterSql}
         ORDER BY reading_date DESC, ${SLOT_ORDER_SQL};
       `,
-      [req.user.id, queryValidation.from, queryValidation.to],
+      params,
     );
 
     return res.status(200).json({

@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { env } from '../config/env.js';
 import { checkDatabaseConnection } from '../db/health.js';
+import { getTodayInTimezone } from '../utils/readingsValidation.js';
 
 const router = Router();
 
@@ -11,6 +12,8 @@ router.get('/', (_req, res) => {
     status: 'ok',
     service: env.appName,
     environment: env.nodeEnv,
+    timezone: env.appTimezone,
+    today: getTodayInTimezone(env.appTimezone),
     timestamp: new Date().toISOString(),
     uptimeSeconds: Math.round(process.uptime()),
   });

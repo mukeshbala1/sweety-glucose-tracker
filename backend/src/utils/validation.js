@@ -117,11 +117,16 @@ export function validateTargets(body = {}) {
   };
 }
 
+import { env } from '../config/env.js';
+import { getTodayInTimezone } from './readingsValidation.js';
+
 export function formatSafeUser(row) {
   return {
     id: row.id,
     name: row.name,
     email: row.email,
+    timezone: env.appTimezone,
+    today: getTodayInTimezone(env.appTimezone),
     targets: {
       fastingMin: row.target_fasting_min,
       fastingMax: row.target_fasting_max,
