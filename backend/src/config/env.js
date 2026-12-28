@@ -39,11 +39,13 @@ const parseTimeZone = (value) => {
 
 export const env = Object.freeze({
   nodeEnv: process.env.NODE_ENV || 'development',
+  host: process.env.HOST || '0.0.0.0',
   port: parsePositiveInt(process.env.PORT, 5001),
   appName: process.env.APP_NAME || 'Sweety API',
   appTimezone: parseTimeZone(process.env.APP_TIMEZONE),
   corsOrigins: parseOrigins(process.env.CORS_ORIGIN),
   databaseUrl: process.env.DATABASE_URL || '',
+  directDatabaseUrl: process.env.DIRECT_DATABASE_URL || '',
   testDatabaseUrl: process.env.TEST_DATABASE_URL || '',
   dbSsl: parseBoolean(process.env.DB_SSL, false),
   dbPoolMax: parsePositiveInt(process.env.DB_POOL_MAX, 10),

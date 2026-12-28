@@ -37,7 +37,7 @@ export async function runMigrations({
   logger = console,
 } = {}) {
   const ownsPool = !pool;
-  const activePool = pool || createPool(env.databaseUrl);
+  const activePool = pool || createPool(env.directDatabaseUrl || env.databaseUrl);
   const client = await activePool.connect();
 
   try {
@@ -97,7 +97,7 @@ export async function getMigrationStatus({
   migrationsDir = DEFAULT_MIGRATIONS_DIR,
 } = {}) {
   const ownsPool = !pool;
-  const activePool = pool || createPool(env.databaseUrl);
+  const activePool = pool || createPool(env.directDatabaseUrl || env.databaseUrl);
   const client = await activePool.connect();
 
   try {

@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import express from 'express';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
@@ -8,19 +11,51 @@ import { createApiRouter } from './routes/index.js';
 import { notFound } from './middleware/notFound.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
-export function createApp({ dbPool, authRateLimiter } = {}) {
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const DEFAULT_FRONTEND_DIST = path.resolve(__dirname, '../../frontend/dist');
+
+export function createApp({
+  dbPool,
+  authRateLimiter,
+  frontendDistDir = DEFAULT_FRONTEND_DIST,
+  serveStatic,
+} = {}) {
   const app = express();
 
   if (dbPool) {
     app.locals.dbPool = dbPool;
   }
 
+  // Trust Render / reverse-proxy headers for accurate client IPs (rate limiting) and HTTPS detection
+  app.set('trust proxy', 1);
+
   app.disable('x-powered-by');
-  app.use(helmet());
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          defaultSrc: ["'self'"],
+          scriptSrc: ["'self'"],
+          styleSrc: ["'self'", "'unsafe-inline'"],
+          imgSrc: ["'self'", 'data:', 'https:'],
+          fontSrc: ["'self'", 'data:'],
+          connectSrc: ["'self'"],
+          objectSrc: ["'none'"],
+          baseUri: ["'self'"],
+          formAction: ["'self'"],
+          frameAncestors: ["'none'"],
+          upgradeInsecureRequests: env.nodeEnv === 'production' ? [] : null,
+        },
+      },
+      crossOriginEmbedderPolicy: false,
+    }),
+  );
+
   app.use(
     cors({
       origin(origin, callback) {
-        // Allow server-to-server requests (curl, health probes, Vite proxy) without an Origin header
+        // Allow same-origin / server-to-server requests (health probes, curl, Vite proxy)
         if (!origin || env.corsOrigins.includes(origin)) {
           return callback(null, true);
         }
@@ -44,6 +79,30 @@ export function createApp({ dbPool, authRateLimiter } = {}) {
   app.use(express.urlencoded({ extended: false, limit: '100kb' }));
 
   app.use('/api', createApiRouter({ authRateLimiter }));
+  // Preserve JSON 404 responses for all unknown /api routes even when SPA fallback is enabled
+  app.use('/api', notFound);
+
+  const indexHtmlPath = path.join(frontendDistDir, 'index.html');
+  const shouldServeStatic =
+    serveStatic === true ||
+    (serveStatic !== false && env.nodeEnv === 'production' && fs.existsSync(indexHtmlPath));
+
+  if (shouldServeStatic && fs.existsSync(indexHtmlPath)) {
+    const assetsDir = path.join(frontendDistDir, 'assets');
+    if (fs.existsSync(assetsDir)) {
+      app.use('/assets', express.static(assetsDir, { maxAge: '1y', immutable: true }));
+    }
+
+    app.use(express.static(frontendDistDir, { maxAge: '1h', index: false }));
+
+    app.get('*', (req, res, next) => {
+      if (req.path.startsWith('/api')) {
+        return next();
+      }
+      res.setHeader('Cache-Control', 'no-cache');
+      return res.sendFile(indexHtmlPath);
+    });
+  }
 
   app.use(notFound);
   app.use(errorHandler);
