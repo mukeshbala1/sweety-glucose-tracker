@@ -1,5 +1,7 @@
 # Sweety — Blood Glucose Tracker
 
+**Live Demo:** https://sweety-glucose-tracker-9kxw.onrender.com
+
 Sweety is a full-stack blood glucose tracking web application built for the Kenpath Junior Full Stack Developer assessment. It enables users to register securely, log up to four daily glucose readings across fasting and post-meal slots, manage personal tracking ranges, review reading history, and explore daily, month-to-date, and previous calendar month reports with interactive charts.
 
 ## Screenshots
@@ -355,7 +357,9 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for request/response payloads a
 
 ## Production Deployment
 
-Sweety is configured to deploy on **free tiers** as a single **Render Web Service** (Express serving `frontend/dist` + `/api/*`) backed by **Neon PostgreSQL**. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) and [`render.yaml`](render.yaml) for the complete setup guide, environment variables, startup migrations, security checklist, and troubleshooting steps.
+Sweety is deployed live at **https://sweety-glucose-tracker-9kxw.onrender.com** on **free tiers** as a single **Render Web Service** (Express serving `frontend/dist` + `/api/*`) backed by **Neon PostgreSQL**. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) and [`render.yaml`](render.yaml) for the complete setup guide, environment variables, startup migrations, security checklist, and troubleshooting steps.
+
+> **Free-tier cold start:** Because Render's Free Web Service spins down after ~15 minutes of inactivity (and Neon scales compute to zero when idle), the first request after sleep may take roughly **30–60 seconds** to wake up. Subsequent requests respond normally.
 
 ## Testing
 
@@ -383,6 +387,7 @@ Backend integration tests enforce a safety check requiring `TEST_DATABASE_URL` t
 
 ## Known Limitations
 
+- **Free-tier hosting cold starts:** The live deployment runs on Render's Free Web Service plan, which spins down after ~15 minutes of inactivity (first request after idle can take ~30–60s to wake). Neon serverless Postgres also scales to zero when idle (typically 1–3s wake time).
 - `docker-compose.yml` syntax is validated with `docker compose config`, though live container startup was not tested in this environment because the Docker daemon was stopped.
 - Development dependency trees (`vitest`, `vite`, `esbuild`, `jsdom`) carry upstream audit advisories; production dependencies report **0 vulnerabilities** in both `backend/` and `frontend/`.
 - Food plate image is optimized as JPEG (`75 KB`, `768x768`) rather than WebP/AVIF because WebP CLI encoders were unavailable locally.
