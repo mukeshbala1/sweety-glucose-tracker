@@ -175,11 +175,34 @@ export function validateReadingQuery(query = {}) {
     errors.range = '"from" date must be earlier than or equal to "to" date.';
   }
 
+  // Optional server-side pagination parameters (page & limit)
+  let page = null;
+  let limit = null;
+  const hasPage = query.page !== undefined && query.page !== '';
+  const hasLimit = query.limit !== undefined && query.limit !== '';
+
+  if (hasPage || hasLimit) {
+    const rawPage = hasPage ? String(query.page).trim() : '1';
+    const rawLimit = hasLimit ? String(query.limit).trim() : '20';
+
+    if (!/^\d+$/.test(rawPage) || Number.parseInt(rawPage, 10) < 1) {
+      errors.page = 'Query parameter "page" must be a positive integer.';
+    } else {
+      page = Number.parseInt(rawPage, 10);
+    }
+
+    if (!/^\d+$/.test(rawLimit) || Number.parseInt(rawLimit, 10) < 1 || Number.parseInt(rawLimit, 10) > 100) {
+      errors.limit = 'Query parameter "limit" must be an integer between 1 and 100.';
+    } else {
+      limit = Number.parseInt(rawLimit, 10);
+    }
+  }
+
   if (Object.keys(errors).length > 0) {
     return { valid: false, errors };
   }
 
-  return { valid: true, mode: 'range', from, to };
+  return { valid: true, mode: 'range', from, to, page, limit };
 }
 
 export function formatReading(row) {

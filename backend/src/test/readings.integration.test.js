@@ -295,12 +295,36 @@ describeIfDb('Phase 3A Glucose Readings CRUD API (sweety_test)', () => {
     expect(rangeRes.body.count).toBe(2);
     expect(rangeRes.body.readings.map((r) => r.readingDate)).toEqual([yesterday, twoDaysAgo]);
 
+    // Server-side pagination (page=1&limit=1, page=2&limit=1)
+    const page1 = await request(app)
+      .get(`/api/readings?from=${twoDaysAgo}&to=${today}&page=1&limit=1`)
+      .set('Cookie', alice.cookies);
+    expect(page1.status).toBe(200);
+    expect(page1.body.count).toBe(1);
+    expect(page1.body.readings[0].readingDate).toBe(yesterday);
+    expect(page1.body.pagination).toEqual({
+      page: 1,
+      limit: 1,
+      total: 2,
+      totalPages: 2,
+      hasMore: true,
+    });
+
+    const page2 = await request(app)
+      .get(`/api/readings?from=${twoDaysAgo}&to=${today}&page=2&limit=1`)
+      .set('Cookie', alice.cookies);
+    expect(page2.status).toBe(200);
+    expect(page2.body.readings[0].readingDate).toBe(twoDaysAgo);
+    expect(page2.body.pagination.hasMore).toBe(false);
+
     const badQueries = [
       '/api/readings',
       `/api/readings?from=${today}`,
       `/api/readings?from=${today}&to=${yesterday}`,
       `/api/readings?date=${today}&from=${yesterday}&to=${today}`,
       '/api/readings?date=2026-02-30',
+      `/api/readings?from=${twoDaysAgo}&to=${today}&page=0&limit=10`,
+      `/api/readings?from=${twoDaysAgo}&to=${today}&page=1&limit=101`,
     ];
     for (const url of badQueries) {
       const res = await request(app).get(url).set('Cookie', alice.cookies);

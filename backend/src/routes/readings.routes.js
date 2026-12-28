@@ -62,19 +62,69 @@ router.get('/', async (req, res, next) => {
         `,
         [req.user.id, queryValidation.date],
       );
-    } else {
-      result = await pool.query(
-        `
-          SELECT ${READING_SELECT_COLUMNS}
-          FROM glucose_readings
-          WHERE user_id = $1
-            AND reading_date >= $2
-            AND reading_date <= $3
-          ORDER BY reading_date DESC, ${SLOT_ORDER_SQL};
-        `,
-        [req.user.id, queryValidation.from, queryValidation.to],
-      );
+
+      return res.status(200).json({
+        success: true,
+        readings: result.rows.map(formatReading),
+        count: result.rows.length,
+      });
     }
+
+    if (queryValidation.page !== null && queryValidation.limit !== null) {
+      const offset = (queryValidation.page - 1) * queryValidation.limit;
+      const [countRes, pageRes] = await Promise.all([
+        pool.query(
+          `
+            SELECT COUNT(*)::int AS total
+            FROM glucose_readings
+            WHERE user_id = $1
+              AND reading_date >= $2
+              AND reading_date <= $3;
+          `,
+          [req.user.id, queryValidation.from, queryValidation.to],
+        ),
+        pool.query(
+          `
+            SELECT ${READING_SELECT_COLUMNS}
+            FROM glucose_readings
+            WHERE user_id = $1
+              AND reading_date >= $2
+              AND reading_date <= $3
+            ORDER BY reading_date DESC, ${SLOT_ORDER_SQL}
+            LIMIT $4 OFFSET $5;
+          `,
+          [req.user.id, queryValidation.from, queryValidation.to, queryValidation.limit, offset],
+        ),
+      ]);
+
+      const total = countRes.rows[0]?.total ?? 0;
+      const totalPages = Math.max(1, Math.ceil(total / queryValidation.limit));
+
+      return res.status(200).json({
+        success: true,
+        readings: pageRes.rows.map(formatReading),
+        count: pageRes.rows.length,
+        pagination: {
+          page: queryValidation.page,
+          limit: queryValidation.limit,
+          total,
+          totalPages,
+          hasMore: queryValidation.page < totalPages,
+        },
+      });
+    }
+
+    result = await pool.query(
+      `
+        SELECT ${READING_SELECT_COLUMNS}
+        FROM glucose_readings
+        WHERE user_id = $1
+          AND reading_date >= $2
+          AND reading_date <= $3
+        ORDER BY reading_date DESC, ${SLOT_ORDER_SQL};
+      `,
+      [req.user.id, queryValidation.from, queryValidation.to],
+    );
 
     return res.status(200).json({
       success: true,
