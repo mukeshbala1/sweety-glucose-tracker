@@ -1,199 +1,379 @@
 # Sweety — Blood Glucose Tracker
 
-Sweety is an airy, soft-glass, accessible full-stack blood glucose tracking web application built for the **Kenpath Junior Full Stack Developer** assessment.
+Sweety is a full-stack blood glucose tracking web application built for the Kenpath Junior Full Stack Developer assessment. It enables users to register securely, log up to four daily glucose readings across fasting and post-meal slots, manage personal tracking ranges, review reading history, and explore daily, month-to-date, and previous calendar month reports with interactive charts.
 
-> **Current Status:** **Phase 3C — Final Food-Inspired Sweety Dashboard** is complete. Public homepage (`/`), Login/Register, Overview, Reading History, Reports, Settings, Reports API, Readings CRUD API, HttpOnly cookie auth, and PostgreSQL schema/seed are all implemented and verified (see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)).
+## Screenshots
 
-## Tech Stack
+| Public Homepage | Overview Dashboard |
+| --- | --- |
+| ![Sweety homepage](docs/screenshots/homepage.png) | ![Sweety overview dashboard](docs/screenshots/dashboard.png) |
 
-- **Frontend:** React 18, Vite, Tailwind CSS, Framer Motion, Recharts, Lucide React, bundled Manrope variable font
-- **Backend:** Node.js, Express.js (ES Modules), PostgreSQL (`pg`), JWT, `bcrypt`, Helmet, CORS, Morgan
-- **Testing:** Vitest, Supertest, React Testing Library
+| Add Reading Modal | Reading History |
+| --- | --- |
+| ![Add reading modal](docs/screenshots/add-reading-modal.png) | ![Reading history table](docs/screenshots/readings-history.png) |
 
-## Folder Structure
+| Month-to-Date Report | Previous Month Report |
+| --- | --- |
+| ![Month-to-date glucose report](docs/screenshots/reports-mtd.png) | ![Previous month glucose report](docs/screenshots/reports-previous-month.png) |
+
+| Daily Report | Settings |
+| --- | --- |
+| ![Daily glucose report](docs/screenshots/reports-daily.png) | ![Account and target settings](docs/screenshots/settings.png) |
+
+| Login | Mobile Dashboard (390px) | Mobile Reports (390px) |
+| --- | --- | --- |
+| ![Login page](docs/screenshots/login.png) | ![Mobile overview dashboard](docs/screenshots/mobile-dashboard.png) | ![Mobile reports view](docs/screenshots/mobile-reports.png) |
+
+> All screenshots were captured using a synthetic demo account (`Sweety Demo` / `demo@sweety.local`).
+
+## Key Features
+
+- **User accounts and session security:** Registration, login, logout, persistent sessions via `HttpOnly` JWT cookies, double-submit CSRF protection, and authentication rate limiting.
+- **Per-user data isolation:** Every reading, report, and preference query is strictly scoped to the authenticated user derived from the verified JWT.
+- **Four daily reading slots:** Track `morning_fasting`, `after_breakfast`, `after_lunch`, and `after_dinner` with a 4-segment circular progress indicator.
+- **Complete reading CRUD:** Add, view, edit, and delete readings with confirmation dialogs, inline validation, duplicate-slot protection, and failed-request input preservation.
+- **Reading history management:** Filter by date range and slot, review status badges, paginate results on desktop tables or mobile card layouts, and use optional server-side pagination (`page`, `limit`).
+- **Reports and visualizations:** Daily (with individual reading list), month-to-date, and previous calendar month summaries with highest, lowest, average (rounded to 1 decimal place), count, in-target count, slot averages, interactive line chart, and daily average bar chart.
+- **Customizable tracking ranges:** Editable fasting and post-meal ranges per user (defaults `80-130` and `80-180` mg/dL) with restore-defaults support.
+- **Responsive and accessible UI:** Mobile-first layout verified from `320x700` through `2560x1440`, minimum `44x44px` touch targets, keyboard navigation, focus indicators, and `prefers-reduced-motion` support.
+
+## Technology Stack
+
+- **Frontend:** React 18, Vite 6, React Router 7, Tailwind CSS 3, Recharts 2, Framer Motion 11, Lucide React, bundled Manrope Variable font
+- **Backend:** Node.js 20+ (ES Modules), Express 4, PostgreSQL (`pg`), `bcrypt` 6, `jsonwebtoken` 9, `cookie-parser`, `express-rate-limit`, Helmet, CORS, Morgan
+- **Testing:** Vitest, Supertest, React Testing Library, jsdom, Playwright (isolated E2E verification)
+
+## System Architecture
+
+```mermaid
+flowchart LR
+  subgraph Client["React + Vite Frontend (port 5173)"]
+    UI["Landing, Auth, Overview, Readings, Reports, Settings"]
+    API["Fetch Client (credentials: include + X-CSRF-Token)"]
+  end
+
+  subgraph Server["Express REST API (port 5001)"]
+    MW["Helmet, CORS, Rate Limiter, Auth + CSRF Middleware"]
+    Routes["/health, /auth, /users, /readings, /reports"]
+    Pool["pg.Pool (Parameterized SQL)"]
+  end
+
+  DB[("PostgreSQL 16 (sweety / sweety_test)")]
+
+  UI --> API
+  API -->|"Vite /api proxy in dev"| MW
+  MW --> Routes
+  Routes --> Pool
+  Pool --> DB
+```
+
+## Database Schema
+
+```mermaid
+erDiagram
+  users ||--o{ glucose_readings : owns
+
+  users {
+    uuid id PK
+    varchar name
+    varchar email UK
+    text password_hash
+    integer target_fasting_min
+    integer target_fasting_max
+    integer target_postmeal_min
+    integer target_postmeal_max
+    timestamptz created_at
+    timestamptz updated_at
+  }
+
+  glucose_readings {
+    uuid id PK
+    uuid user_id FK
+    date reading_date
+    varchar slot
+    integer value_mg_dl
+    varchar notes
+    timestamptz created_at
+    timestamptz updated_at
+  }
+```
+
+Constraints and indexes defined in [001_initial_schema.sql](backend/src/db/migrations/001_initial_schema.sql):
+
+- `users.email` is unique and enforced lowercase/trimmed via `CHECK`.
+- Target range defaults are `80-130` (fasting) and `80-180` (post-meal) with bounds checks and `min < max` constraints.
+- `glucose_readings.user_id` references `users.id` with `ON DELETE CASCADE`.
+- `glucose_readings.slot` is restricted to `morning_fasting`, `after_breakfast`, `after_lunch`, `after_dinner`.
+- `glucose_readings.value_mg_dl` is an `INTEGER` constrained to `40-600`.
+- `UNIQUE (user_id, reading_date, slot)` prevents duplicate slots per user per day (maximum 4 readings/day).
+- Composite indexes on `(user_id, reading_date DESC)` and `(user_id, slot, reading_date DESC)` support range and slot-average queries.
+- `schema_migrations` tracks applied SQL migration files and SHA-256 checksums.
+- Automatic triggers keep `updated_at` current on row updates.
+
+## Project Folder Structure
 
 ```text
 Sweety/
-├── frontend/                  # React + Vite client
-│   ├── public/                # Static assets (favicon.svg)
+├── backend/
 │   ├── src/
-│   │   ├── components/layout/ # AppShell, Container, DashboardGrid, SurfaceCard
-│   │   ├── lib/               # API fetch helper
-│   │   ├── styles/            # CSS custom properties & design tokens
-│   │   ├── test/              # Vitest setup & component tests
-│   │   ├── App.jsx            # Phase 1 foundation shell
-│   │   ├── index.css          # Tailwind layers, glass/ruby utilities, focus & motion rules
-│   │   └── main.jsx           # Root mount + Manrope font + MotionConfig
-│   ├── .env.example
-│   ├── index.html
-│   ├── package.json
-│   ├── postcss.config.js
-│   ├── tailwind.config.js
-│   └── vite.config.js         # Includes /api proxy to backend
-├── backend/                   # Express REST API
-│   ├── src/
-│   │   ├── config/            # Environment & timezone parsing
+│   │   ├── config/env.js
 │   │   ├── db/
-│   │   │   ├── migrations/    # Versioned SQL migrations (001_initial_schema.sql)
-│   │   │   ├── health.js      # PostgreSQL connectivity check
-│   │   │   ├── migrate.js     # Repeatable checksum-verified migration runner
-│   │   │   ├── pool.js        # Environment-based pg.Pool factory
-│   │   │   └── seed.js        # Idempotent synthetic demo seed script
-│   │   ├── middleware/        # 404 & global error handler
-│   │   ├── routes/            # /api router, /api/health & /api/health/ready
-│   │   ├── test/              # Supertest & isolated PostgreSQL integration tests
-│   │   ├── app.js             # Express app factory (testable)
-│   │   └── server.js          # HTTP listener & graceful shutdown
+│   │   │   ├── health.js
+│   │   │   ├── migrate.js
+│   │   │   ├── pool.js
+│   │   │   ├── seed.js
+│   │   │   └── migrations/001_initial_schema.sql
+│   │   ├── middleware/
+│   │   │   ├── auth.js
+│   │   │   ├── errorHandler.js
+│   │   │   ├── notFound.js
+│   │   │   └── rateLimit.js
+│   │   ├── routes/
+│   │   │   ├── auth.routes.js
+│   │   │   ├── health.routes.js
+│   │   │   ├── index.js
+│   │   │   ├── readings.routes.js
+│   │   │   ├── reports.routes.js
+│   │   │   └── users.routes.js
+│   │   ├── test/
+│   │   │   ├── auth.integration.test.js
+│   │   │   ├── db.integration.test.js
+│   │   │   ├── health.test.js
+│   │   │   ├── readings.integration.test.js
+│   │   │   └── reports.integration.test.js
+│   │   ├── utils/
+│   │   │   ├── authCookies.js
+│   │   │   ├── jwt.js
+│   │   │   ├── readingsValidation.js
+│   │   │   └── validation.js
+│   │   ├── app.js
+│   │   └── server.js
 │   ├── .env.example
 │   ├── package.json
 │   └── vitest.config.js
+├── frontend/
+│   ├── public/
+│   │   ├── favicon.svg
+│   │   └── images/food-plate.jpg
+│   ├── src/
+│   │   ├── components/
+│   │   │   ├── auth/
+│   │   │   ├── common/
+│   │   │   ├── dashboard/
+│   │   │   ├── home/
+│   │   │   ├── layout/
+│   │   │   └── settings/
+│   │   ├── context/
+│   │   ├── lib/
+│   │   ├── pages/
+│   │   ├── styles/
+│   │   ├── test/
+│   │   ├── App.jsx
+│   │   ├── index.css
+│   │   └── main.jsx
+│   ├── .env.example
+│   ├── index.html
+│   ├── package.json
+│   ├── tailwind.config.js
+│   └── vite.config.js
 ├── docs/
-│   └── ARCHITECTURE.md        # Schema, API contract, timezone, security & UI plan
-├── docker-compose.yml         # Optional reproducible PostgreSQL 16 service
+│   ├── ARCHITECTURE.md
+│   └── screenshots/
+├── docker-compose.yml
 ├── .editorconfig
 ├── .gitignore
-├── package.json               # Root convenience scripts
+├── package.json
 └── README.md
 ```
 
-## Getting Started
+## Prerequisites
 
-### Prerequisites
-- Node.js `>= 20`
-- npm `>= 10`
-- PostgreSQL `>= 15` (required starting in Phase 2)
+- Node.js `>= 20.0.0`
+- npm `>= 10.0.0`
+- PostgreSQL `>= 15` (native install or Docker Compose)
 
-### 1. Install Dependencies
+## Local Installation
 
 ```bash
-npm run install:all
+git clone https://github.com/mukeshbala1/sweety-glucose-tracker.git
+cd sweety-glucose-tracker
+npm --prefix backend ci
+npm --prefix frontend ci
 ```
 
-### 2. Configure Environment Variables
+## Environment Variables
 
-Copy the example environment files (never commit `.env` files):
+Copy both example templates and fill in local values. Never commit actual `.env` files.
 
 ```bash
 cp backend/.env.example backend/.env
 cp frontend/.env.example frontend/.env
 ```
 
-Update `backend/.env` with your local `DATABASE_URL`, `TEST_DATABASE_URL`, `APP_TIMEZONE` (e.g. `Asia/Kolkata`), and `DEMO_SEED_PASSWORD`.
+Generate a random `JWT_SECRET`:
 
-### 3. Set Up PostgreSQL
+```bash
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+```
 
-**Option A — Local Native PostgreSQL 16 (verified on this machine)**
+### `backend/.env`
 
-Create separate development and isolated test databases:
+| Variable | Example / Placeholder | Purpose |
+| --- | --- | --- |
+| `NODE_ENV` | `development` | Runtime mode (`production` enables `Secure` cookies and masked 500 errors) |
+| `PORT` | `5001` | Backend port (`5001` avoids macOS AirPlay Receiver on `5000`) |
+| `APP_NAME` | `Sweety API` | Service label in health responses |
+| `APP_TIMEZONE` | `Asia/Kolkata` | IANA timezone used for non-future reading date validation |
+| `CORS_ORIGIN` | `http://localhost:5173` | Comma-separated allowed frontend origins |
+| `DATABASE_URL` | `postgresql://USER:PASS@localhost:5432/sweety` | Development PostgreSQL connection string |
+| `TEST_DATABASE_URL` | `postgresql://USER:PASS@localhost:5432/sweety_test` | Isolated test database (must end in `_test`) |
+| `DB_SSL` | `false` | Enable TLS for managed PostgreSQL |
+| `BCRYPT_SALT_ROUNDS` | `12` | Cost factor for `bcrypt` hashing |
+| `DEMO_SEED_EMAIL` | `demo@sweety.local` | Fictional demo account email |
+| `DEMO_SEED_NAME` | `Sweety Demo` | Fictional demo account display name |
+| `DEMO_SEED_PASSWORD` | `replace_with_a_local_demo_password` | Local-only password used by seed script |
+| `JWT_SECRET` | `replace_with_a_strong_random_secret` | HS256 signing secret (minimum 32 characters) |
+| `JWT_EXPIRES_IN` | `7d` | Token lifetime |
+| `AUTH_COOKIE_NAME` | `sweety_auth` | `HttpOnly` auth cookie name |
+| `CSRF_COOKIE_NAME` | `sweety_csrf` | Double-submit CSRF cookie name |
+| `AUTH_RATE_LIMIT_MAX` | `20` | Max login/register requests per window |
+| `AUTH_RATE_LIMIT_WINDOW_MS` | `900000` | Rate limit window in ms (15 min) |
+
+### `frontend/.env`
+
+| Variable | Example | Purpose |
+| --- | --- | --- |
+| `VITE_API_BASE_URL` | `/api` | Base URL for API requests |
+| `VITE_API_PROXY_TARGET` | `http://localhost:5001` | Vite dev server proxy target |
+
+## PostgreSQL Setup
+
+### Option A — Native PostgreSQL
 
 ```bash
 createdb -h localhost -p 5432 -U postgres sweety
 createdb -h localhost -p 5432 -U postgres sweety_test
 ```
 
-**Option B — Docker Compose (requires Docker Desktop / daemon running)**
+### Option B — Docker Compose
+
+Set `POSTGRES_DB`, `POSTGRES_USER`, and `POSTGRES_PASSWORD` in `backend/.env` and start PostgreSQL 16:
 
 ```bash
-# Ensure POSTGRES_DB, POSTGRES_USER, and POSTGRES_PASSWORD are set in your shell or .env
 docker compose --env-file backend/.env up -d
 ```
 
-### 4. Run Migrations & Seed Demo Data
+## Database Migrations and Seeding
 
 ```bash
 # Apply pending SQL migrations (safe to re-run)
 npm run db:migrate
 
-# Inspect migration status
+# Inspect applied migration status
 npm run db:status
 
-# Seed synthetic demo user & readings across previous + current calendar month
+# Seed synthetic demo user and readings across previous and current calendar months
 # Requires DEMO_SEED_PASSWORD in backend/.env (idempotent)
 npm run db:seed
 
-# Development-only: reset ONLY the demo user's password hash (preserves all readings)
+# Development-only: reset only the demo user's password hash (preserves readings)
 npm --prefix backend run db:reset-demo-password
 ```
 
-### 4b. Cookie-Based Authentication & Demo Sign-In
+## Running Frontend and Backend
 
-- Sweety stores signed HS256 JWTs in **HttpOnly cookies** (`sweety_auth`, `SameSite=Lax`, `Secure` in production) — never in `localStorage` or `sessionStorage`.
-- State-changing authenticated endpoints (`PATCH /api/users/targets`, `POST /api/auth/logout`) enforce double-submit **CSRF protection** via the `sweety_csrf` cookie paired with the `X-CSRF-Token` request header (attached automatically by `frontend/src/lib/api.js`).
-- Auth endpoints (`POST /api/auth/login`, `POST /api/auth/register`) are rate-limited (`AUTH_RATE_LIMIT_MAX` / `AUTH_RATE_LIMIT_WINDOW_MS`).
-- After running `db:seed` (or `db:reset-demo-password`), sign in locally using the `DEMO_SEED_EMAIL` and `DEMO_SEED_PASSWORD` configured in your own untracked `backend/.env` (never commit real passwords).
-
-> **Note:** Seeded data is 100% synthetic (never real patient data). User-configured glucose target ranges (default `80–130` mg/dL fasting, `80–180` mg/dL post-meal) are **tracking preferences only, not personalized medical recommendations**.
-
-### 5. Run in Development
-
-Start the backend and frontend in separate terminals:
+Start each process in its own terminal:
 
 ```bash
-# Terminal 1 — Express API (http://localhost:5001 — avoids macOS AirPlay on :5000)
+# Backend API (http://localhost:5001)
 npm run dev:backend
 
-# Terminal 2 — Vite React App (http://localhost:5173, proxies /api → :5001)
+# Frontend client (http://localhost:5173, proxies /api to :5001)
 npm run dev:frontend
 ```
 
-Verify liveness and database readiness:
+Health checks:
 
 ```bash
 curl http://localhost:5001/api/health
 curl http://localhost:5001/api/health/ready
 ```
 
-### 6. Build & Test
+## API Endpoints
+
+| Method | Endpoint | Auth / CSRF | Description |
+| --- | --- | --- | --- |
+| `GET` | `/api/health` | Public | API liveness probe |
+| `GET` | `/api/health/ready` | Public | PostgreSQL readiness probe (`200` / `503`) |
+| `POST` | `/api/auth/register` | Public, rate-limited | Create user account, hash password, set auth & CSRF cookies |
+| `POST` | `/api/auth/login` | Public, rate-limited | Verify credentials with generic `401` errors, set cookies |
+| `GET` | `/api/auth/me` | `requireAuth` | Return safe authenticated user profile and ensure CSRF cookie |
+| `POST` | `/api/auth/logout` | `requireCsrf` | Clear auth and CSRF cookies |
+| `PATCH` | `/api/users/targets` | `requireAuth` + `requireCsrf` | Update personal fasting and post-meal tracking ranges |
+| `GET` | `/api/readings?date=YYYY-MM-DD` | `requireAuth` | List readings for one calendar date ordered by slot |
+| `GET` | `/api/readings?from=YYYY-MM-DD&to=YYYY-MM-DD` | `requireAuth` | List readings in date range; supports optional `&page=1&limit=20` (`limit` 1–100) |
+| `GET` | `/api/readings/:id` | `requireAuth` | Fetch one reading owned by the authenticated user |
+| `POST` | `/api/readings` | `requireAuth` + `requireCsrf` | Create reading (`409` on duplicate slot) |
+| `PUT` | `/api/readings/:id` | `requireAuth` + `requireCsrf` | Update reading owned by user (`409` on slot conflict) |
+| `DELETE` | `/api/readings/:id` | `requireAuth` + `requireCsrf` | Delete reading owned by user |
+| `GET` | `/api/reports/summary?period=daily\|mtd\|previous_month&date=YYYY-MM-DD` | `requireAuth` | Summary statistics, `inTargetCount`, slot averages, daily averages, and daily readings |
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for request/response payloads and error codes.
+
+## Authentication and Security
+
+- Passwords are hashed with `bcrypt` (`6.x`); passwords exceeding bcrypt's 72-byte UTF-8 limit are rejected.
+- Signed `HS256` JWTs (`issuer`, `audience`, `sub`, expiry) are stored strictly in `HttpOnly` cookies (`SameSite=Lax`, `Secure` in production) and never in `localStorage` or `sessionStorage`.
+- State-changing requests verify a double-submit `sweety_csrf` cookie against the `X-CSRF-Token` header using `crypto.timingSafeEqual`, plus CORS `Origin` validation.
+- Login and registration endpoints enforce IP rate limiting (`429`).
+- All SQL queries are parameterized; nonexistent or foreign reading IDs return `404`.
+- Internal error details are masked in production (`NODE_ENV=production`).
+
+## Validation Rules
+
+- **Glucose value:** Required whole integer between `40` and `600` mg/dL (decimals rejected).
+- **Reading date:** Valid calendar date (`YYYY-MM-DD`); future dates relative to `APP_TIMEZONE` are rejected.
+- **Time slot:** One of `morning_fasting`, `after_breakfast`, `after_lunch`, `after_dinner`.
+- **Uniqueness:** One reading per slot per user per day (maximum 4 readings/day), enforced at both API and PostgreSQL constraint levels (`409 SLOT_ALREADY_EXISTS`).
+- **Notes:** Optional text, trimmed, maximum `280` characters.
+- **Target ranges:** Whole numbers within bounds with `min < max` for both fasting and post-meal ranges.
+
+## Testing
 
 ```bash
+# Run backend (unit + isolated PostgreSQL integration) and frontend tests
+npm test
+
+# Run individually
+npm run test:backend
+npm run test:frontend
+
 # Production frontend build
 npm run build
-
-# Run backend tests (includes DB integration tests when TEST_DATABASE_URL ends with _test)
-npm test
 ```
 
-### API Endpoints
+Backend integration tests enforce a safety check requiring `TEST_DATABASE_URL` to target a database ending in `_test` so development or personal databases are never truncated.
 
-| Method | Endpoint | Auth | Purpose |
-|---|---|---|---|
-| `GET` | `/api/health` | Public | API liveness check |
-| `GET` | `/api/health/ready` | Public | PostgreSQL readiness check |
-| `POST` | `/api/auth/register` | Public (rate-limited) | Create account & start session |
-| `POST` | `/api/auth/login` | Public (rate-limited) | Verify credentials & start session |
-| `GET` | `/api/auth/me` | Cookie session | Restore current user profile |
-| `POST` | `/api/auth/logout` | CSRF | Clear session cookies |
-| `PATCH` | `/api/users/targets` | Cookie + CSRF | Update personal fasting/after-meal targets |
-| `GET` | `/api/readings?date=YYYY-MM-DD` | Cookie session | List readings for one day (slot order) |
-| `GET` | `/api/readings?from=YYYY-MM-DD&to=YYYY-MM-DD` | Cookie session | List readings in date range (`date DESC`) |
-| `GET` | `/api/readings/:id` | Cookie session | Fetch a single reading owned by user |
-| `POST` | `/api/readings` | Cookie + CSRF | Add reading (`40–600` integer, non-future date, 4 slots/day) |
-| `PUT` | `/api/readings/:id` | Cookie + CSRF | Update reading owned by user (`409` on slot conflict) |
-| `DELETE` | `/api/readings/:id` | Cookie + CSRF | Delete reading owned by user |
-| `GET` | `/api/reports/summary?period=daily\|mtd\|previous_month&date=YYYY-MM-DD` | Cookie session | Summary stats (`highest`, `lowest`, `average`, `count`), `inTargetCount`, slot averages, daily averages, and daily readings |
+## Design Decisions and Assumptions
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for full request/response shapes, error codes, and database constraints.
+- **Calendar `DATE` storage:** Readings are stored as PostgreSQL `DATE` values and selected with `to_char(reading_date, 'YYYY-MM-DD')` to prevent timezone shift bugs.
+- **Default tracking targets disclaimer:** Default fasting (`80-130` mg/dL) and post-meal (`80-180` mg/dL) ranges are user-configured tracking preferences, not personalized medical recommendations.
+- **Port `5001` default:** Chosen so local development avoids macOS AirPlay Receiver on port `5000`.
+- **Food-inspired visual identity:** Replaced earlier placeholder imagery with a clean circular progress ring and an optimized photorealistic plate photograph (`75 KB`).
+- **Performance:** Route-level `React.lazy` + `Suspense` splitting and Vite `manualChunks` keep the entry bundle at `36.82 kB` (`11.02 kB` gzip) and defer Recharts (`418.24 kB`) until dashboard/report routes are opened.
 
-## Notes & Future Improvements
+## Known Limitations
 
-- **Port `5001` default:** Local backend development uses `PORT=5001` (with Vite proxying `/api` → `http://localhost:5001`) to avoid conflicting with macOS AirPlay Receiver on port `5000`.
-- **Timezone & dates:** Readings store calendar `DATE` values (`YYYY-MM-DD`, returned via `to_char` to prevent timezone drift). Future-date rejection uses `APP_TIMEZONE` (e.g. `Asia/Kolkata`).
-- **Demo data:** Seeded readings are 100% synthetic (never real patient data). Re-running `npm run db:seed` is idempotent and fills missing days relative to the current date without duplicating or deleting existing rows.
-- **Target ranges disclaimer:** Default fasting (`80–130` mg/dL) and post-meal (`80–180` mg/dL) ranges are **user-configured tracking preferences only, not personalized medical recommendations**.
-- **Security:** JWT tokens live exclusively in `HttpOnly` cookies (never `localStorage`/`sessionStorage`), paired with double-submit CSRF tokens on state-changing requests. Never commit `.env` files.
-- **Future improvements:**
-  - Export monthly reports to CSV / PDF
-  - Optional WebP/AVIF asset encoding in CI build pipeline
-  - Automated Playwright E2E workflow in GitHub Actions
-  - Email-based password reset flow and optional reminders
-  - Upgrade dev-only test tooling (`vitest`/`vite`) to latest major versions when compatible
+- `docker-compose.yml` syntax is validated with `docker compose config`, though live container startup was not tested in this environment because the Docker daemon was stopped.
+- Development dependency trees (`vitest`, `vite`, `esbuild`, `jsdom`) carry upstream audit advisories; production dependencies report **0 vulnerabilities** in both `backend/` and `frontend/`.
+- Food plate image is optimized as JPEG (`75 KB`, `768x768`) rather than WebP/AVIF because WebP CLI encoders were unavailable locally.
+- Automated Playwright E2E scripts were executed against an isolated test environment during QA and are not wired into CI yet.
 
-## Design System & Accessibility
+## Future Improvements
 
-- **Background:** `#FFF7F7 → #FADDE2` airy rose-white gradient
-- **Accents:** Primary ruby `#C8102E`, deep crimson `#8C0F2A`, bright red `#D61F3C`
-- **Cards:** Translucent frosted white glass with large rounded corners (`24px–28px`) and soft red-tinted shadows
-- **Text:** `#33101A` primary, `#7D4A56` secondary
-- **Typography:** Manrope with large light-weight tabular numbers
-- **Responsiveness:** Mobile-first fluid layout (`320px` to `2560px+`, `1366 × 920` landscape tablet reference)
-- **Accessibility:** `44px` minimum touch targets, skip link, `:focus-visible` outlines, and `prefers-reduced-motion` support
+- CSV and PDF export for monthly glucose reports
+- GitHub Actions CI pipeline for lint, tests, build, and Playwright E2E verification
+- Optional WebP/AVIF image conversion in the asset pipeline
+- Email verification and password reset flows
+- Scheduled tracking reminders
+- Upgrade dev-only test tooling (`vitest` / `vite`) to resolve remaining dev advisories
