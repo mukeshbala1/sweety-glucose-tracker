@@ -45,7 +45,7 @@ export const env = Object.freeze({
   appTimezone: parseTimeZone(process.env.APP_TIMEZONE),
   corsOrigins: parseOrigins(process.env.CORS_ORIGIN),
   databaseUrl: process.env.DATABASE_URL || '',
-  directDatabaseUrl: process.env.DIRECT_DATABASE_URL || '',
+  directDatabaseUrl: process.env.DIRECT_DATABASE_URL || process.env.DATABASE_URL_UNPOOLED || '',
   testDatabaseUrl: process.env.TEST_DATABASE_URL || '',
   dbSsl: parseBoolean(process.env.DB_SSL, false),
   dbPoolMax: parsePositiveInt(process.env.DB_POOL_MAX, 10),

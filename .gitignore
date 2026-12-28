@@ -2,7 +2,12 @@
 .env
 .env.local
 .env.*.local
+.env.production
 !.env.example
+
+# Neon CLI local link metadata
+.neon
+.neon/
 
 # Dependencies
 node_modules/
