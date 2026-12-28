@@ -76,7 +76,7 @@ All endpoints require `requireAuth` (HttpOnly JWT cookie); `POST`, `PUT`, and `D
 | Method | Endpoint | Body / Query | Success Response | Error Codes |
 |---|---|---|---|---|
 | `GET` | `/api/readings?date=YYYY-MM-DD` | Valid calendar date | `200 { success, readings[], count }` (ordered by slot) | `400 INVALID_QUERY`, `401` |
-| `GET` | `/api/readings?from=YYYY-MM-DD&to=YYYY-MM-DD` | Both valid, `from <= to` | `200 { success, readings[], count }` (`date DESC`, slot order) | `400 INVALID_QUERY`, `401` |
+| `GET` | `/api/readings?from=YYYY-MM-DD&to=YYYY-MM-DD` | Both valid, `from <= to`; optional `slot`, `page`, `limit` (`1–100`) | `200 { success, readings[], count, pagination? }` (`date DESC`, slot order; totals computed after `slot` filter) | `400 INVALID_QUERY`, `401` |
 | `GET` | `/api/readings/:id` | UUID path param | `200 { success, reading }` | `400 INVALID_READING_ID`, `401`, `404` |
 | `POST` | `/api/readings` | `{ readingDate, slot, valueMgDl, notes? }` | `201 { success, reading }` | `400 VALIDATION_ERROR`, `401`, `403`, `409 SLOT_ALREADY_EXISTS` |
 | `PUT` | `/api/readings/:id` | `{ readingDate, slot, valueMgDl, notes? }` | `200 { success, reading }` | `400`, `401`, `403`, `404`, `409 SLOT_ALREADY_EXISTS` |
@@ -160,3 +160,5 @@ All endpoints require `requireAuth` (HttpOnly JWT cookie); `POST`, `PUT`, and `D
 4. **Phase 3A (Complete):** Protected Glucose Readings CRUD API (`/api/readings`) with strict integer/calendar/timezone validation, CSRF, concurrency-safe `409` handling, two-user isolation, and `sweety_test` integration suite (`d9d9f3e`).
 5. **Phase 3B (Complete):** Protected Reports API (`GET /api/reports/summary`) with `daily`/`mtd`/`previous_month`, leap-year/year-rollover safety, rounding to 1 decimal, custom target `inTargetCount`, and empty-state `null` stats (`7f42da9`).
 6. **Phase 3C (Complete):** Food-inspired public homepage (`/`), photorealistic croissant & berries food plate artwork, brand mark replacing all blood droplet visuals, full Overview dashboard, Readings history page, Reports page with Recharts line/bar charts, Settings page, accessible modal/delete dialogs, and RTL/Vitest tests.
+7. **Phase 7 (Complete):** Server-side pagination (`12`/page) and validated `slot` filtering on `GET /api/readings` & `ReadingsPage`, `APP_TIMEZONE` synchronization (`today` / `timezone` from API) with midnight rollover and historical date preservation, stale-data request guards with skeleton loaders & `Retry` recovery, and `1366x920` above-the-fold Overview polish.
+8. **Phase 8 (Complete):** Minimal food-inspired `AuthLayout` redesign for Login and Register with locally bundled editorial breakfast photography (`auth-breakfast.jpg`), frosted-glass `"Small habits. Daily balance."` overlay, responsive tablet banner / compact mobile single-column layout, subtle mouse parallax respecting `prefers-reduced-motion`, full 10-width verification, and updated documentation.

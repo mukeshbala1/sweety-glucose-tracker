@@ -20,9 +20,17 @@ Sweety is a full-stack blood glucose tracking web application built for the Kenp
 | --- | --- |
 | ![Daily glucose report](docs/screenshots/reports-daily.png) | ![Account and target settings](docs/screenshots/settings.png) |
 
-| Login | Mobile Dashboard (390px) | Mobile Reports (390px) |
+| Login (Desktop) | Register (Desktop) |
+| --- | --- |
+| ![Login page](docs/screenshots/login.png) | ![Register page](docs/screenshots/register.png) |
+
+| Tablet Login (768px) | Mobile Login (390px) | Mobile Register (390px) |
 | --- | --- | --- |
-| ![Login page](docs/screenshots/login.png) | ![Mobile overview dashboard](docs/screenshots/mobile-dashboard.png) | ![Mobile reports view](docs/screenshots/mobile-reports.png) |
+| ![Tablet login page](docs/screenshots/tablet-login.png) | ![Mobile login page](docs/screenshots/mobile-login.png) | ![Mobile register page](docs/screenshots/mobile-register.png) |
+
+| Mobile Dashboard (390px) | Mobile Reports (390px) |
+| --- | --- |
+| ![Mobile overview dashboard](docs/screenshots/mobile-dashboard.png) | ![Mobile reports view](docs/screenshots/mobile-reports.png) |
 
 > All screenshots were captured using a synthetic demo account (`Sweety Demo` / `demo@sweety.local`).
 
@@ -32,7 +40,8 @@ Sweety is a full-stack blood glucose tracking web application built for the Kenp
 - **Per-user data isolation:** Every reading, report, and preference query is strictly scoped to the authenticated user derived from the verified JWT.
 - **Four daily reading slots:** Track `morning_fasting`, `after_breakfast`, `after_lunch`, and `after_dinner` with a 4-segment circular progress indicator.
 - **Complete reading CRUD:** Add, view, edit, and delete readings with confirmation dialogs, inline validation, duplicate-slot protection, and failed-request input preservation.
-- **Reading history management:** Filter by date range and slot, review status badges, paginate results on desktop tables or mobile card layouts, and use optional server-side pagination (`page`, `limit`).
+- **Reading history management:** Server-side pagination (`12` readings/page), server-side `slot` filtering, date range filtering, accurate filtered totals, automatic page reset and deletion fallback, status badges, and responsive desktop table / mobile card layouts.
+- **Timezone synchronization & resilience:** Frontend and backend share `APP_TIMEZONE` (`today` & `timezone` returned from `/api/auth/me` and `/api/health`), open dashboards handle midnight rollover without overriding manually selected historical dates, and stale-data request guards show skeletons and `Retry` actions on failure.
 - **Reports and visualizations:** Daily (with individual reading list), month-to-date, and previous calendar month summaries with highest, lowest, average (rounded to 1 decimal place), count, in-target count, slot averages, interactive line chart, and daily average bar chart.
 - **Customizable tracking ranges:** Editable fasting and post-meal ranges per user (defaults `80-130` and `80-180` mg/dL) with restore-defaults support.
 - **Responsive and accessible UI:** Mobile-first layout verified from `320x700` through `2560x1440`, minimum `44x44px` touch targets, keyboard navigation, focus indicators, and `prefers-reduced-motion` support.
@@ -154,6 +163,7 @@ Sweety/
 ├── frontend/
 │   ├── public/
 │   │   ├── favicon.svg
+│   │   ├── images/auth-breakfast.jpg
 │   │   └── images/food-plate.jpg
 │   ├── src/
 │   │   ├── components/
@@ -303,15 +313,15 @@ curl http://localhost:5001/api/health/ready
 
 | Method | Endpoint | Auth / CSRF | Description |
 | --- | --- | --- | --- |
-| `GET` | `/api/health` | Public | API liveness probe |
+| `GET` | `/api/health` | Public | API liveness probe including configured `timezone` and `today` |
 | `GET` | `/api/health/ready` | Public | PostgreSQL readiness probe (`200` / `503`) |
 | `POST` | `/api/auth/register` | Public, rate-limited | Create user account, hash password, set auth & CSRF cookies |
 | `POST` | `/api/auth/login` | Public, rate-limited | Verify credentials with generic `401` errors, set cookies |
-| `GET` | `/api/auth/me` | `requireAuth` | Return safe authenticated user profile and ensure CSRF cookie |
+| `GET` | `/api/auth/me` | `requireAuth` | Return safe authenticated user profile (including `timezone` / `today`) and ensure CSRF cookie |
 | `POST` | `/api/auth/logout` | `requireCsrf` | Clear auth and CSRF cookies |
 | `PATCH` | `/api/users/targets` | `requireAuth` + `requireCsrf` | Update personal fasting and post-meal tracking ranges |
 | `GET` | `/api/readings?date=YYYY-MM-DD` | `requireAuth` | List readings for one calendar date ordered by slot |
-| `GET` | `/api/readings?from=YYYY-MM-DD&to=YYYY-MM-DD` | `requireAuth` | List readings in date range; supports optional `&page=1&limit=20` (`limit` 1–100) |
+| `GET` | `/api/readings?from=YYYY-MM-DD&to=YYYY-MM-DD` | `requireAuth` | List readings in date range; supports optional `&slot=<slot>&page=1&limit=12` (`limit` 1–100) with filtered totals |
 | `GET` | `/api/readings/:id` | `requireAuth` | Fetch one reading owned by the authenticated user |
 | `POST` | `/api/readings` | `requireAuth` + `requireCsrf` | Create reading (`409` on duplicate slot) |
 | `PUT` | `/api/readings/:id` | `requireAuth` + `requireCsrf` | Update reading owned by user (`409` on slot conflict) |
@@ -359,8 +369,8 @@ Backend integration tests enforce a safety check requiring `TEST_DATABASE_URL` t
 - **Calendar `DATE` storage:** Readings are stored as PostgreSQL `DATE` values and selected with `to_char(reading_date, 'YYYY-MM-DD')` to prevent timezone shift bugs.
 - **Default tracking targets disclaimer:** Default fasting (`80-130` mg/dL) and post-meal (`80-180` mg/dL) ranges are user-configured tracking preferences, not personalized medical recommendations.
 - **Port `5001` default:** Chosen so local development avoids macOS AirPlay Receiver on port `5000`.
-- **Food-inspired visual identity:** Replaced earlier placeholder imagery with a clean circular progress ring and an optimized photorealistic plate photograph (`75 KB`).
-- **Performance:** Route-level `React.lazy` + `Suspense` splitting and Vite `manualChunks` keep the entry bundle at `36.82 kB` (`11.02 kB` gzip) and defer Recharts (`418.24 kB`) until dashboard/report routes are opened.
+- **Food-inspired visual identity:** Minimal editorial food photography (`auth-breakfast.jpg` on authentication pages, `food-plate.jpg` on Overview dashboard) paired with a clean circular balance ring, frosted glass surfaces, and Manrope Variable typography.
+- **Performance:** Route-level `React.lazy` + `Suspense` splitting and Vite `manualChunks` keep the entry bundle at `38.05 kB` (`11.45 kB` gzip) and defer Recharts (`418.24 kB`) until dashboard/report routes are opened.
 
 ## Known Limitations
 
