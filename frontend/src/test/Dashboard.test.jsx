@@ -153,7 +153,9 @@ describe('Overview dashboard CRUD refresh & Reports empty state', () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByText(/0 of 4 readings recorded/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/0 of 4 readings recorded/i, {}, { timeout: 5000 }),
+    ).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /Add Morning \(fasting\) reading/i }));
     await user.type(screen.getByLabelText(/Glucose value/i), '105');

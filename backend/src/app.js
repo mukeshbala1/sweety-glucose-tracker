@@ -93,6 +93,11 @@ export function createApp({
       app.use('/assets', express.static(assetsDir, { maxAge: '1y', immutable: true }));
     }
 
+    const imagesDir = path.join(frontendDistDir, 'images');
+    if (fs.existsSync(imagesDir)) {
+      app.use('/images', express.static(imagesDir, { maxAge: '7d' }));
+    }
+
     app.use(express.static(frontendDistDir, { maxAge: '1h', index: false }));
 
     app.get('*', (req, res, next) => {

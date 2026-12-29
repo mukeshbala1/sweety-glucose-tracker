@@ -60,8 +60,9 @@ export function OverviewPage() {
       }));
 
       try {
-        const [readingsRes, dailyRes, mtdRes] = await Promise.all([
-          readingsApi.listByDate(selectedDate, signal),
+        // Daily summary already includes the ordered readings for selectedDate,
+        // avoiding a redundant GET /api/readings?date=... round-trip.
+        const [dailyRes, mtdRes] = await Promise.all([
           reportsApi.summary({ period: 'daily', date: selectedDate }, signal),
           reportsApi.summary({ period: 'mtd', date: selectedDate }, signal),
         ]);
@@ -70,7 +71,7 @@ export function OverviewPage() {
 
         setState({
           loadedKey: reqKey,
-          readings: readingsRes.readings || [],
+          readings: dailyRes.report?.readings || [],
           dailyReport: dailyRes.report || null,
           mtdReport: mtdRes.report || null,
           loading: false,
@@ -175,7 +176,7 @@ export function OverviewPage() {
           <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-ruby-600">
             {formatDisplayDate(selectedDate)}
           </p>
-          <h1 className="text-[clamp(1.65rem,1.35rem+1vw,2.2rem)] font-medium leading-tight tracking-[-0.02em] text-berry-900">
+          <h1 className="text-[clamp(1.65rem,1.35rem+1vw,2.2rem)] font-bold leading-tight tracking-[-0.03em] text-berry-900">
             Glucose overview
           </h1>
         </div>

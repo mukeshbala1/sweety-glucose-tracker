@@ -15,6 +15,9 @@ export function buildPoolConfig(connectionString = env.databaseUrl) {
     max: env.dbPoolMax,
     idleTimeoutMillis: env.dbIdleTimeoutMs,
     connectionTimeoutMillis: env.dbConnectionTimeoutMs,
+    statement_timeout: env.dbStatementTimeoutMs,
+    keepAlive: true,
+    keepAliveInitialDelayMillis: 10000,
     ssl: env.dbSsl ? { rejectUnauthorized: true } : false,
   };
 }

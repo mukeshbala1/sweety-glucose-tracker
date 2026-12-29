@@ -3,8 +3,9 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { SelectedDateProvider } from './context/SelectedDateContext';
 import { ProtectedRoute, PublicOnlyRoute } from './components/auth/RouteGuards';
-import { BrandMark } from './components/common/BrandMark';
+import { SweetyLoader } from './components/common/SweetyLoader';
 import { LandingPage } from './pages/LandingPage';
+import { routeLoaders } from './lib/prefetch';
 
 const LoginPage = lazy(() =>
   import('./pages/LoginPage').then((mod) => ({ default: mod.LoginPage })),
@@ -13,34 +14,21 @@ const RegisterPage = lazy(() =>
   import('./pages/RegisterPage').then((mod) => ({ default: mod.RegisterPage })),
 );
 const OverviewPage = lazy(() =>
-  import('./pages/OverviewPage').then((mod) => ({ default: mod.OverviewPage })),
+  routeLoaders['/dashboard']().then((mod) => ({ default: mod.OverviewPage })),
 );
 const ReadingsPage = lazy(() =>
-  import('./pages/ReadingsPage').then((mod) => ({ default: mod.ReadingsPage })),
+  routeLoaders['/readings']().then((mod) => ({ default: mod.ReadingsPage })),
 );
 const ReportsPage = lazy(() =>
-  import('./pages/ReportsPage').then((mod) => ({ default: mod.ReportsPage })),
+  routeLoaders['/reports']().then((mod) => ({ default: mod.ReportsPage })),
 );
 const SettingsPage = lazy(() =>
-  import('./pages/SettingsPage').then((mod) => ({ default: mod.SettingsPage })),
+  routeLoaders['/settings']().then((mod) => ({ default: mod.SettingsPage })),
 );
-
-function RouteLoadingFallback() {
-  return (
-    <div
-      className="flex min-h-[100dvh] flex-col items-center justify-center gap-3 px-6 text-center"
-      role="status"
-      aria-live="polite"
-    >
-      <BrandMark size="lg" />
-      <p className="text-sm font-medium text-berry-500">Loading Sweety&hellip;</p>
-    </div>
-  );
-}
 
 export function AppRoutes() {
   return (
-    <Suspense fallback={<RouteLoadingFallback />}>
+    <Suspense fallback={<SweetyLoader label="Loading page…" />}>
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route

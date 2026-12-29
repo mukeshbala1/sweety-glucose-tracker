@@ -1,12 +1,19 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { authApi, setUnauthorizedListener, usersApi } from '../lib/api';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { authApi, readCookie, setUnauthorizedListener, usersApi } from '../lib/api';
+import { prefetchRoute } from '../lib/prefetch';
 
 const AuthContext = createContext(null);
+const CSRF_COOKIE_NAME = 'sweety_csrf';
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [hasSessionHint] = useState(() => Boolean(readCookie(CSRF_COOKIE_NAME)));
   const [sessionNotice, setSessionNotice] = useState(null);
+
+  const restoreAttemptedRef = useRef(false);
+  const logoutInFlightRef = useRef(null);
+  const authInFlightRef = useRef(null);
 
   const clearSessionNotice = useCallback(() => setSessionNotice(null), []);
 
@@ -24,50 +31,106 @@ export function AuthProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    const controller = new AbortController();
+    // Prevent duplicate /api/auth/me calls inside a single AuthProvider lifecycle
+    // (including React StrictMode double-invocation in development).
+    if (restoreAttemptedRef.current) return undefined;
+    restoreAttemptedRef.current = true;
+
+    let active = true;
 
     async function restoreSession() {
       try {
-        const res = await authApi.me(controller.signal);
-        setUser(res.user || null);
+        const res = await authApi.me();
+        if (!active) return;
+        const nextUser = res.user || null;
+        setUser(nextUser);
+        if (nextUser) {
+          prefetchRoute('/dashboard');
+        }
       } catch (error) {
-        if (error?.name === 'AbortError') return;
+        if (!active) return;
         setUser(null);
         if (error?.code === 'AUTH_TOKEN_EXPIRED') {
           setSessionNotice('Your session expired. Please sign in again.');
         }
       } finally {
-        if (!controller.signal.aborted) {
+        if (active) {
           setIsLoading(false);
         }
       }
     }
 
     restoreSession();
-    return () => controller.abort();
+    return () => {
+      active = false;
+    };
   }, []);
 
   const login = useCallback(async ({ email, password }) => {
-    const res = await authApi.login({ email, password });
-    setUser(res.user);
-    setSessionNotice(null);
-    return res.user;
+    if (authInFlightRef.current) {
+      return authInFlightRef.current;
+    }
+    const promise = authApi
+      .login({ email, password })
+      .then((res) => {
+        setUser(res.user);
+        setSessionNotice(null);
+        setIsLoading(false);
+        prefetchRoute('/dashboard');
+        return res.user;
+      })
+      .finally(() => {
+        authInFlightRef.current = null;
+      });
+    authInFlightRef.current = promise;
+    return promise;
   }, []);
 
   const register = useCallback(async ({ name, email, password }) => {
-    const res = await authApi.register({ name, email, password });
-    setUser(res.user);
-    setSessionNotice(null);
-    return res.user;
+    if (authInFlightRef.current) {
+      return authInFlightRef.current;
+    }
+    const promise = authApi
+      .register({ name, email, password })
+      .then((res) => {
+        setUser(res.user);
+        setSessionNotice(null);
+        setIsLoading(false);
+        prefetchRoute('/dashboard');
+        return res.user;
+      })
+      .finally(() => {
+        authInFlightRef.current = null;
+      });
+    authInFlightRef.current = promise;
+    return promise;
   }, []);
 
   const logout = useCallback(async () => {
-    try {
-      await authApi.logout();
-    } finally {
-      setUser(null);
-      setSessionNotice(null);
+    if (logoutInFlightRef.current) {
+      return logoutInFlightRef.current;
     }
+    const promise = authApi
+      .logout()
+      .then(() => {
+        setUser(null);
+        setSessionNotice(null);
+      })
+      .catch((error) => {
+        // If server already invalidated the session (401), treat client as signed out.
+        // For network/5xx/CSRF errors, preserve client state so we never falsely report logout.
+        if (error?.status === 401) {
+          setUser(null);
+          setSessionNotice(null);
+          return;
+        }
+        throw error;
+      })
+      .finally(() => {
+        logoutInFlightRef.current = null;
+      });
+    logoutInFlightRef.current = promise;
+    return promise;
   }, []);
 
   const updateTargets = useCallback(async (targets) => {
@@ -81,6 +144,7 @@ export function AuthProvider({ children }) {
       user,
       isAuthenticated: Boolean(user),
       isLoading,
+      hasSessionHint,
       sessionNotice,
       clearSessionNotice,
       login,
@@ -88,7 +152,17 @@ export function AuthProvider({ children }) {
       logout,
       updateTargets,
     }),
-    [user, isLoading, sessionNotice, clearSessionNotice, login, register, logout, updateTargets],
+    [
+      user,
+      isLoading,
+      hasSessionHint,
+      sessionNotice,
+      clearSessionNotice,
+      login,
+      register,
+      logout,
+      updateTargets,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

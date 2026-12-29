@@ -44,10 +44,13 @@ export function SelectedDateProvider({ children }) {
     [],
   );
 
-  // Sync whenever authenticated user timezone / server today arrives
+  // Sync whenever authenticated user timezone / server today arrives without rolling backward
+  // if the browser clock has already crossed midnight past a stale user.today snapshot.
   useEffect(() => {
     const serverToday = user?.today || getTodayDateString(new Date(), timeZone);
-    syncRollover(serverToday);
+    if (serverToday && serverToday > prevTodayRef.current) {
+      syncRollover(serverToday);
+    }
   }, [user?.today, timeZone, syncRollover]);
 
   // Check for midnight rollover every 30s and when tab regains visibility

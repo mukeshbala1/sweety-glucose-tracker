@@ -1,11 +1,13 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { AlertCircle, ArrowRight, Loader2, LockKeyhole, Mail } from 'lucide-react';
+import { AlertCircle, ArrowRight, Clock, Loader2, LockKeyhole, Mail } from 'lucide-react';
 import { AuthLayout } from '../components/auth/AuthLayout';
 import { PasswordInput } from '../components/auth/PasswordInput';
 import { useAuth } from '../context/AuthContext';
+import { prefetchRoute } from '../lib/prefetch';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const SLOW_SERVER_DELAY_MS = 2500;
 
 export function LoginPage() {
   const { login, sessionNotice, clearSessionNotice } = useAuth();
@@ -17,6 +19,15 @@ export function LoginPage() {
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [slowRequest, setSlowRequest] = useState(false);
+  const inFlightRef = useRef(false);
+  const slowTimerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (slowTimerRef.current) window.clearTimeout(slowTimerRef.current);
+    };
+  }, []);
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -40,14 +51,24 @@ export function LoginPage() {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    if (inFlightRef.current) return;
+
     const validationErrors = validate();
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
       return;
     }
 
+    inFlightRef.current = true;
     setSubmitting(true);
+    setSlowRequest(false);
     setServerError('');
+
+    if (slowTimerRef.current) window.clearTimeout(slowTimerRef.current);
+    slowTimerRef.current = window.setTimeout(() => {
+      setSlowRequest(true);
+    }, SLOW_SERVER_DELAY_MS);
+
     try {
       await login({
         email: form.email.trim().toLowerCase(),
@@ -57,6 +78,12 @@ export function LoginPage() {
     } catch (error) {
       setServerError(error?.message || 'Unable to sign in right now. Please try again.');
     } finally {
+      if (slowTimerRef.current) {
+        window.clearTimeout(slowTimerRef.current);
+        slowTimerRef.current = null;
+      }
+      inFlightRef.current = false;
+      setSlowRequest(false);
       setSubmitting(false);
     }
   };
@@ -77,7 +104,26 @@ export function LoginPage() {
         </>
       }
     >
-      <form onSubmit={handleSubmit} noValidate className="space-y-4">
+      <form
+        onSubmit={handleSubmit}
+        onFocus={() => prefetchRoute('/dashboard')}
+        noValidate
+        className="space-y-4"
+      >
+        {slowRequest && submitting ? (
+          <div
+            role="status"
+            aria-live="polite"
+            className="flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-status-cautionBg px-4 py-3 text-xs font-medium text-status-caution"
+          >
+            <Clock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>
+              The server is taking longer than usual — it may be waking up after inactivity. Thanks
+              for waiting.
+            </span>
+          </div>
+        ) : null}
+
         {sessionNotice ? (
           <div
             role="status"
@@ -118,7 +164,7 @@ export function LoginPage() {
               required
               aria-invalid={Boolean(errors.email)}
               aria-describedby={errors.email ? 'login-email-error' : undefined}
-              className={`min-h-touch w-full rounded-2xl border bg-white pl-10 pr-4 text-base text-berry-900 placeholder:text-berry-400 transition-all duration-150 focus:border-ruby-500/80 focus:outline-none focus:ring-4 focus:ring-ruby-500/15 ${
+              className={`min-h-touch w-full rounded-xl border bg-white pl-10 pr-4 text-[15px] text-berry-900 placeholder:text-berry-400 shadow-[0_1px_2px_rgba(51,16,26,0.04)] transition-all duration-150 focus:border-ruby-500 focus:outline-none focus:ring-4 focus:ring-ruby-500/15 ${
                 errors.email ? 'border-ruby-600' : 'border-berry-200/80 hover:border-berry-300'
               }`}
             />
@@ -144,7 +190,7 @@ export function LoginPage() {
         <button
           type="submit"
           disabled={submitting}
-          className="mt-1 inline-flex min-h-touch w-full items-center justify-center gap-2 rounded-full bg-sweety-ruby px-6 text-sm font-semibold text-white shadow-[0_12px_24px_-12px_rgba(140,15,42,0.55)] transition-all duration-150 hover:brightness-105 active:translate-y-px active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-65"
+          className="mt-2 inline-flex min-h-touch w-full items-center justify-center gap-2 rounded-xl bg-sweety-ruby px-6 text-sm font-semibold text-white shadow-[0_12px_24px_-12px_rgba(140,15,42,0.6),inset_0_1px_0_rgba(255,255,255,0.22)] transition-all duration-150 hover:brightness-105 active:translate-y-px active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-65"
         >
           {submitting ? (
             <>

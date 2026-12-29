@@ -1,26 +1,13 @@
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { BrandMark } from '../common/BrandMark';
-
-function FullScreenLoading() {
-  return (
-    <div
-      className="flex min-h-[100dvh] flex-col items-center justify-center gap-3 px-6 text-center"
-      role="status"
-      aria-live="polite"
-    >
-      <BrandMark size="xl" />
-      <p className="text-sm font-medium text-berry-500">Checking your Sweety session&hellip;</p>
-    </div>
-  );
-}
+import { SweetyLoader } from '../common/SweetyLoader';
 
 export function ProtectedRoute({ children }) {
   const { isAuthenticated, isLoading } = useAuth();
   const location = useLocation();
 
   if (isLoading) {
-    return <FullScreenLoading />;
+    return <SweetyLoader label="Checking your session…" />;
   }
 
   if (!isAuthenticated) {
@@ -31,10 +18,12 @@ export function ProtectedRoute({ children }) {
 }
 
 export function PublicOnlyRoute({ children }) {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, hasSessionHint } = useAuth();
 
-  if (isLoading) {
-    return <FullScreenLoading />;
+  // If a session cookie hint exists, wait for verification so signed-in users never see a login flash.
+  // Otherwise render /login and /register immediately without blocking on /api/auth/me.
+  if (isLoading && hasSessionHint) {
+    return <SweetyLoader label="Restoring your session…" />;
   }
 
   if (isAuthenticated) {

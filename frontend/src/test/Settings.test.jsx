@@ -75,16 +75,18 @@ describe('Phase 10 Settings Page Redesign', () => {
     );
 
     await screen.findByText('demo@sweety.local');
-
     const fastingMinSlider = screen.getByLabelText('Fasting minimum slider');
     const fastingMaxSlider = screen.getByLabelText('Fasting maximum slider');
     const fastingMinInput = document.getElementById('fasting-min');
     const fastingMaxInput = document.getElementById('fasting-max');
 
+    await waitFor(() => expect(fastingMinInput).toHaveValue(80));
     fireEvent.change(fastingMinSlider, { target: { value: '75' } });
     fireEvent.change(fastingMaxSlider, { target: { value: '145' } });
-    expect(fastingMinInput).toHaveValue(75);
-    expect(fastingMaxInput).toHaveValue(145);
+    await waitFor(() => {
+      expect(fastingMinInput).toHaveValue(75);
+      expect(fastingMaxInput).toHaveValue(145);
+    });
 
     const postmealMaxSlider = screen.getByLabelText('After-meal maximum slider');
     const postmealMaxInput = document.getElementById('postmeal-max');

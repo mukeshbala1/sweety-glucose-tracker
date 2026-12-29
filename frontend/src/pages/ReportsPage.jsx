@@ -125,7 +125,7 @@ export function ReportsPage() {
                 }`
               : formatDisplayDate(selectedDate)}
           </p>
-          <h1 className="text-[clamp(1.65rem,1.35rem+1vw,2.2rem)] font-medium leading-tight tracking-[-0.02em] text-berry-900">
+          <h1 className="text-[clamp(1.65rem,1.35rem+1vw,2.2rem)] font-bold leading-tight tracking-[-0.03em] text-berry-900">
             Glucose reports
           </h1>
         </div>

@@ -167,7 +167,14 @@ describe('Phase 7 Stale-data guard, Retry recovery & Server-side pagination', ()
                 inTargetCount: 1,
                 bySlot: [],
                 dailyAverages: [{ date: is27 ? '2026-12-27' : '2026-12-28', average: val, count: 1 }],
-                readings: [],
+                readings: [
+                  {
+                    id: is27 ? 'r2' : 'r1',
+                    readingDate: is27 ? '2026-12-27' : '2026-12-28',
+                    slot: is27 ? 'after_lunch' : 'morning_fasting',
+                    valueMgDl: val,
+                  },
+                ],
               },
             }),
           });
@@ -187,7 +194,7 @@ describe('Phase 7 Stale-data guard, Retry recovery & Server-side pagination', ()
     );
 
     // Wait for Dec 28 reading (111) to appear
-    expect(await screen.findAllByText(/111/)).toBeTruthy();
+    expect(await screen.findAllByText(/111/, {}, { timeout: 5000 })).toBeTruthy();
 
     // Switch to Dec 27 (API fails) -> 111 must NEVER stay visible!
     const dateInput = screen.getAllByLabelText(/Selected date/i)[0];

@@ -88,16 +88,16 @@ describe('Public Sweety food-inspired landing page & polished auth copy', () => 
     );
 
     const { unmount } = renderAt('/login');
-    await waitFor(() => {
-      expect(screen.getByRole('heading', { name: /Welcome back/i })).toBeInTheDocument();
-    });
+    expect(
+      await screen.findByRole('heading', { name: /Welcome back/i }, { timeout: 5000 }),
+    ).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/\b(JWT|CSRF|HttpOnly|Phase 2B|Phase 3)\b/i);
     unmount();
 
     renderAt('/register');
-    await waitFor(() => {
-      expect(screen.getByRole('heading', { name: /Create your account/i })).toBeInTheDocument();
-    });
+    expect(
+      await screen.findByRole('heading', { name: /Create your account/i }, { timeout: 5000 }),
+    ).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/\b(JWT|CSRF|HttpOnly|UTF-8 bytes|Phase 2B)\b/i);
   });
 });

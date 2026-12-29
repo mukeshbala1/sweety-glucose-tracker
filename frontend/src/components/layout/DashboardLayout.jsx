@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
+  AlertCircle,
   BarChart3,
   LayoutDashboard,
   ListChecks,
+  Loader2,
   LogOut,
   Menu,
   Settings,
@@ -13,6 +15,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { useSelectedDate } from '../../context/SelectedDateContext';
 import { getInitials } from '../../lib/glucose';
+import { prefetchRoute } from '../../lib/prefetch';
 import { BrandMark } from '../common/BrandMark';
 import { Container } from './Container';
 
@@ -29,6 +32,8 @@ export function DashboardLayout({ children }) {
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const [logoutError, setLogoutError] = useState('');
+  const logoutBusyRef = useRef(false);
 
   useEffect(() => {
     const onKeyDown = (event) => {
@@ -39,12 +44,18 @@ export function DashboardLayout({ children }) {
   }, []);
 
   const handleLogout = async () => {
+    if (logoutBusyRef.current) return;
+    logoutBusyRef.current = true;
     setSigningOut(true);
+    setLogoutError('');
     setMenuOpen(false);
     try {
       await logout();
       navigate('/login', { replace: true });
+    } catch {
+      setLogoutError("Couldn't sign you out right now. Please check your connection and try again.");
     } finally {
+      logoutBusyRef.current = false;
       setSigningOut(false);
     }
   };
@@ -71,7 +82,7 @@ export function DashboardLayout({ children }) {
         <Container>
           <nav
             aria-label="Workspace navigation"
-            className="sweety-glass rounded-[1.5rem] px-3 py-2 sm:px-4 lg:rounded-full"
+            className="rounded-2xl border border-white/95 bg-white/85 px-3 py-2 shadow-[0_14px_34px_-22px_rgba(51,16,26,0.18)] backdrop-blur-xl sm:px-4 lg:rounded-full"
           >
             <div className="flex items-center justify-between gap-2 sm:gap-3">
               {/* Brand */}
@@ -89,7 +100,13 @@ export function DashboardLayout({ children }) {
               {/* Desktop Navigation Tabs */}
               <div className="hidden items-center gap-1 lg:flex">
                 {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
-                  <NavLink key={to} to={to} className={navLinkClass}>
+                  <NavLink
+                    key={to}
+                    to={to}
+                    onMouseEnter={() => prefetchRoute(to)}
+                    onFocus={() => prefetchRoute(to)}
+                    className={navLinkClass}
+                  >
                     <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>{label}</span>
                   </NavLink>
@@ -126,11 +143,15 @@ export function DashboardLayout({ children }) {
                   type="button"
                   onClick={handleLogout}
                   disabled={signingOut}
-                  aria-label="Sign out"
+                  aria-label={signingOut ? 'Signing out' : 'Sign out'}
                   title="Sign out"
-                  className="hidden min-h-touch items-center gap-1.5 rounded-full border border-white/95 bg-white/80 px-3.5 text-sm font-semibold text-berry-700 shadow-sm transition-colors hover:bg-white hover:text-ruby-600 lg:inline-flex"
+                  className="hidden min-h-touch items-center gap-1.5 rounded-full border border-berry-200/70 bg-white px-3.5 text-sm font-semibold text-berry-700 shadow-sm transition-colors hover:bg-rosewash-50 hover:text-ruby-600 disabled:cursor-not-allowed disabled:opacity-65 lg:inline-flex"
                 >
-                  <LogOut className="h-4 w-4" aria-hidden="true" />
+                  {signingOut ? (
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <LogOut className="h-4 w-4" aria-hidden="true" />
+                  )}
                   <span className="hidden xl:inline">{signingOut ? 'Signing out…' : 'Logout'}</span>
                 </button>
 
@@ -201,8 +222,12 @@ export function DashboardLayout({ children }) {
                     disabled={signingOut}
                     className="sweety-btn-glass shrink-0 px-4 text-sm"
                   >
-                    <LogOut className="h-4 w-4" aria-hidden="true" />
-                    Logout
+                    {signingOut ? (
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <LogOut className="h-4 w-4" aria-hidden="true" />
+                    )}
+                    {signingOut ? 'Signing out…' : 'Logout'}
                   </button>
                 </div>
               </div>
@@ -216,6 +241,25 @@ export function DashboardLayout({ children }) {
         className="w-full flex-1 py-3.5 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:py-4 lg:py-4"
       >
         <Container>
+          {logoutError ? (
+            <div
+              role="alert"
+              className="mb-3 flex items-center justify-between gap-3 rounded-2xl border border-ruby-300 bg-status-highBg px-4 py-2.5 text-sm font-medium text-ruby-800"
+            >
+              <span className="flex items-center gap-2">
+                <AlertCircle className="h-4 w-4 shrink-0 text-ruby-600" aria-hidden="true" />
+                {logoutError}
+              </span>
+              <button
+                type="button"
+                onClick={() => setLogoutError('')}
+                aria-label="Dismiss error"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ruby-700 hover:bg-white/60"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          ) : null}
           <motion.div
             initial={{ opacity: 1, y: 0 }}
             animate={{ opacity: 1, y: 0 }}
