@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useReducedMotion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import { AlertCircle, RefreshCw } from 'lucide-react';
 import {
   Bar,
@@ -114,27 +114,31 @@ export function ReportsPage() {
 
   return (
     <DashboardLayout>
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-ruby-600">
-            {report
-              ? `${formatDisplayDate(report.periodStart)}${
-                  report.periodStart !== report.periodEnd
-                    ? ` – ${formatDisplayDate(report.periodEnd)}`
-                    : ''
-                }`
-              : formatDisplayDate(selectedDate)}
-          </p>
-          <h1 className="text-[clamp(1.65rem,1.35rem+1vw,2.2rem)] font-bold leading-tight tracking-[-0.03em] text-berry-900">
-            Glucose reports
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
+        <div className="space-y-0.5">
+          <div className="inline-flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-ruby-600">
+            <span className="h-px w-5 bg-ruby-500/60" aria-hidden="true" />
+            <span>
+              {report
+                ? `${formatDisplayDate(report.periodStart)}${
+                    report.periodStart !== report.periodEnd
+                      ? ` – ${formatDisplayDate(report.periodEnd)}`
+                      : ''
+                  }`
+                : formatDisplayDate(selectedDate)}
+            </span>
+          </div>
+          <h1 className="font-editorial text-[clamp(2.25rem,1.75rem+1.5vw,3rem)] font-normal leading-[1] tracking-[-0.015em] text-berry-900">
+            Glucose{' '}
+            <span className="sweety-hero-accent italic pr-1">reports.</span>
           </h1>
         </div>
 
-        {/* Period Switcher */}
+        {/* Minimalist Hairline Period Tabs */}
         <div
           role="tablist"
           aria-label="Report period"
-          className="sweety-glass inline-flex flex-wrap items-center gap-1 rounded-full p-1"
+          className="inline-flex flex-wrap items-center gap-5 border-b border-berry-200/55"
         >
           {PERIOD_TABS.map((tab) => {
             const active = period === tab.key;
@@ -145,13 +149,23 @@ export function ReportsPage() {
                 type="button"
                 aria-selected={active}
                 onClick={() => setPeriod(tab.key)}
-                className={`min-h-touch rounded-full px-4 text-xs font-semibold transition-all sm:text-sm ${
-                  active
-                    ? 'bg-sweety-ruby text-white shadow-btn-primary'
-                    : 'text-berry-700 hover:bg-white/75'
+                className={`relative min-h-touch pb-1 text-xs font-semibold transition-colors sm:text-sm ${
+                  active ? 'text-berry-900' : 'text-berry-400 hover:text-berry-700'
                 }`}
               >
                 {tab.label}
+                {active ? (
+                  <motion.span
+                    layoutId="report-period-underline"
+                    transition={
+                      prefersReducedMotion
+                        ? { duration: 0 }
+                        : { type: 'spring', stiffness: 460, damping: 36 }
+                    }
+                    className="absolute inset-x-0 -bottom-px h-[2px] rounded-full bg-sweety-ruby"
+                    aria-hidden="true"
+                  />
+                ) : null}
               </button>
             );
           })}
@@ -178,106 +192,110 @@ export function ReportsPage() {
         </div>
       ) : null}
 
-      {/* Summary KPI Row */}
+      {/* Open Hairline-Ruled Editorial Stat Strip (zero 5-card box soup!) */}
       {isLoading ? (
         <div
-          className="mb-5 grid grid-cols-2 gap-4 lg:grid-cols-5"
+          className="mb-6 grid grid-cols-2 border-y border-berry-200/55 py-5 lg:grid-cols-5"
           role="status"
           aria-label="Loading report summary"
         >
           {[0, 1, 2, 3, 4].map((idx) => (
-            <SurfaceCard key={idx} className={`p-5 ${idx === 4 ? 'col-span-2 lg:col-span-1' : ''}`}>
+            <div key={idx} className="px-4 py-2">
               <SkeletonBlock className="h-3 w-16" />
               <SkeletonBlock className="mt-2 h-8 w-20" />
-              <SkeletonBlock className="mt-1.5 h-3 w-12" />
-            </SurfaceCard>
+            </div>
           ))}
         </div>
       ) : (
-        <div className="mb-5 grid grid-cols-2 gap-4 lg:grid-cols-5">
-          <SurfaceCard className="p-4 sm:p-5">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-berry-400">
+        <div className="mb-7 grid grid-cols-2 border-y border-berry-200/55 lg:grid-cols-5">
+          <div className="py-5 pr-4 lg:pr-6">
+            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-ruby-600">
               Average
             </p>
-            <p className="numeric-light mt-1.5 text-fluid-stat leading-none text-ruby-600">
-              <AnimatedNumber value={stats.average} decimals={1} />
+            <p className="mt-2 flex items-baseline gap-1.5">
+              <span className="sweety-hero-accent font-editorial text-[2.85rem] leading-none tabular-nums">
+                <AnimatedNumber value={stats.average} decimals={1} />
+              </span>
+              <span className="text-xs font-medium text-berry-500">mg/dL</span>
             </p>
-            <p className="mt-1 text-xs text-berry-500">mg/dL</p>
-          </SurfaceCard>
+          </div>
 
-          <SurfaceCard className="p-4 sm:p-5">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-berry-400">
+          <div className="border-l border-berry-200/50 py-5 pl-4 pr-4 lg:px-6">
+            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-berry-400">
               Highest
             </p>
-            <p className="numeric-light mt-1.5 text-fluid-stat leading-none text-berry-900">
-              <AnimatedNumber value={stats.highest} />
+            <p className="mt-2 flex items-baseline gap-1.5 text-berry-900">
+              <span className="font-editorial text-[2.85rem] leading-none tabular-nums">
+                <AnimatedNumber value={stats.highest} />
+              </span>
+              <span className="text-xs font-medium text-berry-500">mg/dL</span>
             </p>
-            <p className="mt-1 text-xs text-berry-500">mg/dL</p>
-          </SurfaceCard>
+          </div>
 
-          <SurfaceCard className="p-4 sm:p-5">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-berry-400">
+          <div className="border-t border-berry-200/50 py-5 pr-4 lg:border-l lg:border-t-0 lg:px-6">
+            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-berry-400">
               Lowest
             </p>
-            <p className="numeric-light mt-1.5 text-fluid-stat leading-none text-berry-900">
-              <AnimatedNumber value={stats.lowest} />
+            <p className="mt-2 flex items-baseline gap-1.5 text-berry-900">
+              <span className="font-editorial text-[2.85rem] leading-none tabular-nums">
+                <AnimatedNumber value={stats.lowest} />
+              </span>
+              <span className="text-xs font-medium text-berry-500">mg/dL</span>
             </p>
-            <p className="mt-1 text-xs text-berry-500">mg/dL</p>
-          </SurfaceCard>
+          </div>
 
-          <SurfaceCard className="p-4 sm:p-5">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-berry-400">
+          <div className="border-l border-t border-berry-200/50 py-5 pl-4 pr-4 lg:border-t-0 lg:px-6">
+            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-berry-400">
               Count
             </p>
-            <p className="numeric-light mt-1.5 text-fluid-stat leading-none text-berry-900">
-              <AnimatedNumber value={stats.count} />
+            <p className="mt-2 flex items-baseline gap-1.5 text-berry-900">
+              <span className="font-editorial text-[2.85rem] leading-none tabular-nums">
+                <AnimatedNumber value={stats.count} />
+              </span>
+              <span className="text-xs font-medium text-berry-500">readings</span>
             </p>
-            <p className="mt-1 text-xs text-berry-500">readings</p>
-          </SurfaceCard>
+          </div>
 
-          <SurfaceCard variant="report" className="col-span-2 p-4 sm:p-5 lg:col-span-1">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-rosewash-100/80">
+          <div className="col-span-2 border-t border-berry-200/50 py-5 lg:col-span-1 lg:border-l lg:border-t-0 lg:pl-6">
+            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-status-target">
               In target
             </p>
-            <p className="numeric-light mt-1.5 text-fluid-stat leading-none text-white">
-              <AnimatedNumber value={report?.inTargetCount ?? 0} />
+            <p className="mt-2 flex items-baseline gap-1.5 text-berry-900">
+              <span className="font-editorial text-[2.85rem] leading-none text-status-target tabular-nums">
+                <AnimatedNumber value={report?.inTargetCount ?? 0} />
+              </span>
+              <span className="text-xs font-medium text-berry-500">of {stats.count} logged</span>
             </p>
-            <p className="mt-1 text-xs text-rosewash-100/80">of {stats.count} logged</p>
-          </SurfaceCard>
+          </div>
         </div>
       )}
 
       {isLoading ? (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <SurfaceCard variant="panel" className="p-6">
-            <SkeletonBlock className="h-[260px] w-full" />
-          </SurfaceCard>
-          <SurfaceCard variant="panel" className="p-6">
-            <SkeletonBlock className="h-[260px] w-full" />
-          </SurfaceCard>
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
+          <SkeletonBlock className="h-[260px] w-full" />
+          <SkeletonBlock className="h-[260px] w-full" />
         </div>
       ) : state.error ? (
-        <SurfaceCard variant="panel" className="py-12 text-center text-sm text-berry-500">
+        <div className="py-12 text-center text-sm text-berry-500">
           Report data is temporarily unavailable. Use Retry above to reload.
-        </SurfaceCard>
+        </div>
       ) : isEmpty ? (
-        <SurfaceCard variant="panel" className="py-16 text-center">
-          <h2 className="text-lg font-semibold text-berry-900">No readings for this period</h2>
+        <div className="py-16 text-center">
+          <h2 className="font-editorial text-2xl text-berry-900">No readings for this period</h2>
           <p className="mx-auto mt-2 max-w-md text-sm text-berry-500">
             Try switching to another period or selecting an earlier date to explore your logged
             readings and trends.
           </p>
-        </SurfaceCard>
+        </div>
       ) : (
-        <div className="space-y-5">
-          {/* Interactive Recharts Grid */}
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            {/* Line Chart */}
-            <SurfaceCard variant="panel" className="p-5 sm:p-6">
-              <h2 className="text-base font-semibold text-berry-900">
+        <div className="space-y-8">
+          {/* Open Side-by-Side Interactive Charts */}
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-0">
+            <section className="lg:pr-8">
+              <h2 className="text-[11px] font-bold uppercase tracking-[0.16em] text-berry-500">
                 {period === 'daily' ? 'Readings through the day' : 'Glucose trend'}
               </h2>
-              <p className="mb-4 text-xs text-berry-500">
+              <p className="mb-4 mt-0.5 text-xs text-berry-400">
                 {period === 'daily'
                   ? 'Recorded slot values in mg/dL.'
                   : 'Daily average glucose in mg/dL.'}
@@ -303,7 +321,7 @@ export function ReportsPage() {
                       type="monotone"
                       dataKey="value"
                       stroke="#C8102E"
-                      strokeWidth={3}
+                      strokeWidth={2.5}
                       dot={{ r: 4, fill: '#C8102E', stroke: '#FFFFFF', strokeWidth: 2 }}
                       activeDot={{ r: 6, fill: '#8C0F2A', stroke: '#FFFFFF', strokeWidth: 2 }}
                       isAnimationActive={!prefersReducedMotion}
@@ -311,12 +329,13 @@ export function ReportsPage() {
                   </LineChart>
                 </ResponsiveContainer>
               </div>
-            </SurfaceCard>
+            </section>
 
-            {/* Daily Average Bar Chart */}
-            <SurfaceCard variant="panel" className="p-5 sm:p-6">
-              <h2 className="text-base font-semibold text-berry-900">Daily average bar chart</h2>
-              <p className="mb-4 text-xs text-berry-500">
+            <section className="border-t border-berry-200/55 pt-6 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
+              <h2 className="text-[11px] font-bold uppercase tracking-[0.16em] text-berry-500">
+                Daily average bar chart
+              </h2>
+              <p className="mb-4 mt-0.5 text-xs text-berry-400">
                 Hover or tap any bar to see the daily average and reading count.
               </p>
               <div className="h-[250px] w-full">
@@ -340,35 +359,45 @@ export function ReportsPage() {
                       dataKey="average"
                       fill="#C8102E"
                       radius={[8, 8, 2, 2]}
-                      maxBarSize={36}
+                      maxBarSize={32}
                       isAnimationActive={!prefersReducedMotion}
                     />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
-            </SurfaceCard>
+            </section>
           </div>
 
-          {/* Average by Time Slot */}
-          <SurfaceCard variant="panel" className="p-5 sm:p-6">
-            <h2 className="mb-4 text-base font-semibold text-berry-900">Average by time of day</h2>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {(report?.bySlot || []).map((slotRow) => {
+          {/* Open Average by Time Slot Row */}
+          <section className="border-t border-berry-200/55 pt-6">
+            <h2 className="mb-3 text-[11px] font-bold uppercase tracking-[0.16em] text-berry-500">
+              Average by time of day
+            </h2>
+            <div className="grid grid-cols-2 border-b border-berry-200/55 lg:grid-cols-4">
+              {(report?.bySlot || []).map((slotRow, idx) => {
                 const meta = SLOT_MAP[slotRow.slot];
                 const Icon = meta?.icon;
                 return (
                   <div
                     key={slotRow.slot}
-                    className="rounded-2xl border border-white/95 bg-white/65 p-4"
+                    className={`py-4 pr-4 ${
+                      idx > 0 ? 'lg:border-l lg:border-berry-200/50 lg:pl-6' : ''
+                    } ${idx % 2 === 1 ? 'border-l border-berry-200/50 pl-4' : ''} ${
+                      idx >= 2 ? 'border-t border-berry-200/50 lg:border-t-0' : ''
+                    }`}
                   >
-                    <div className="flex items-center gap-2 text-berry-700">
-                      {Icon ? <Icon className="h-4 w-4 text-ruby-600" aria-hidden="true" /> : null}
-                      <span className="text-xs font-semibold">{meta?.label || slotRow.slot}</span>
+                    <div className="flex items-center gap-1.5 text-berry-500">
+                      {Icon ? <Icon className="h-3.5 w-3.5 text-ruby-600" aria-hidden="true" /> : null}
+                      <span className="text-[11px] font-bold uppercase tracking-[0.1em]">
+                        {meta?.shortLabel || slotRow.slot}
+                      </span>
                     </div>
-                    <p className="numeric-light mt-2 text-2xl text-berry-900">
-                      {slotRow.average !== null ? `${slotRow.average.toFixed(1)}` : '—'}{' '}
+                    <p className="mt-2 flex items-baseline gap-1 text-berry-900">
+                      <span className="font-editorial text-[2.2rem] leading-none tabular-nums">
+                        {slotRow.average !== null ? `${slotRow.average.toFixed(1)}` : '—'}
+                      </span>
                       {slotRow.average !== null ? (
-                        <span className="text-xs font-normal text-berry-500">mg/dL</span>
+                        <span className="text-xs font-medium text-berry-500">mg/dL</span>
                       ) : null}
                     </p>
                     <p className="mt-1 text-xs text-berry-400">
@@ -378,27 +407,25 @@ export function ReportsPage() {
                 );
               })}
             </div>
-          </SurfaceCard>
+          </section>
 
           {/* Daily Report Individual Readings List */}
           {period === 'daily' ? (
-            <SurfaceCard variant="panel" className="p-5 sm:p-6">
-              <h2 className="mb-4 text-base font-semibold text-berry-900">
+            <section className="pt-2">
+              <h2 className="mb-3 text-[11px] font-bold uppercase tracking-[0.16em] text-berry-500">
                 Individual readings for {formatDisplayDate(selectedDate)}
               </h2>
-              <ul className="divide-y divide-berry-200/50">
+              <ul className="divide-y divide-berry-200/50 border-y border-berry-200/55">
                 {(report?.readings || []).map((reading) => {
                   const meta = SLOT_MAP[reading.slot];
                   const Icon = meta?.icon;
                   return (
                     <li
                       key={reading.id}
-                      className="flex flex-wrap items-center justify-between gap-3 py-3"
+                      className="flex flex-wrap items-center justify-between gap-3 py-3.5"
                     >
                       <div className="flex items-center gap-3">
-                        <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-rosewash-100 text-ruby-600">
-                          {Icon ? <Icon className="h-4 w-4" aria-hidden="true" /> : null}
-                        </span>
+                        {Icon ? <Icon className="h-4 w-4 text-ruby-600" aria-hidden="true" /> : null}
                         <div>
                           <p className="text-sm font-semibold text-berry-900">{meta?.label}</p>
                           {reading.notes ? (
@@ -406,15 +433,17 @@ export function ReportsPage() {
                           ) : null}
                         </div>
                       </div>
-                      <p className="numeric-light text-2xl text-berry-900">
-                        {reading.valueMgDl}{' '}
-                        <span className="text-xs font-normal text-berry-500">mg/dL</span>
+                      <p className="flex items-baseline gap-1 text-berry-900">
+                        <span className="font-editorial text-2xl leading-none tabular-nums">
+                          {reading.valueMgDl}
+                        </span>
+                        <span className="text-xs font-medium text-berry-500">mg/dL</span>
                       </p>
                     </li>
                   );
                 })}
               </ul>
-            </SurfaceCard>
+            </section>
           ) : null}
         </div>
       )}

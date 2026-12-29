@@ -14,9 +14,11 @@ export const PasswordInput = forwardRef(function PasswordInput(
     hint,
     required = true,
     showStrength = false,
+    variant = 'default',
   },
   ref,
 ) {
+  const isEditorial = variant === 'editorial';
   const [visible, setVisible] = useState(false);
   const [capsLockOn, setCapsLockOn] = useState(false);
 
@@ -36,13 +38,24 @@ export const PasswordInput = forwardRef(function PasswordInput(
 
   return (
     <div className="space-y-1.5">
-      <label htmlFor={id} className="block text-[13px] font-semibold text-berry-900">
+      <label
+        htmlFor={id}
+        className={
+          isEditorial
+            ? 'block text-[11px] font-bold uppercase tracking-[0.14em] text-berry-500'
+            : 'block text-[13px] font-semibold text-berry-900'
+        }
+      >
         {label}
       </label>
 
-      <div className="relative flex items-center">
+      <div className={isEditorial ? 'group relative flex items-center' : 'relative flex items-center'}>
         <Lock
-          className="pointer-events-none absolute left-3.5 h-4 w-4 text-berry-400"
+          className={`pointer-events-none absolute h-4 w-4 transition-colors ${
+            isEditorial
+              ? 'left-0 text-berry-400 group-focus-within:text-ruby-600'
+              : 'left-3.5 text-berry-400'
+          }`}
           aria-hidden="true"
         />
 
@@ -61,14 +74,31 @@ export const PasswordInput = forwardRef(function PasswordInput(
           required={required}
           aria-invalid={Boolean(error)}
           aria-describedby={describedBy || undefined}
-          className={`min-h-touch w-full rounded-xl border bg-white pl-10 text-[15px] text-berry-900 placeholder:text-berry-400 shadow-[0_1px_2px_rgba(51,16,26,0.04)] transition-all duration-150 focus:border-ruby-500 focus:outline-none focus:ring-4 focus:ring-ruby-500/15 ${
-            capsLockOn ? 'pr-[7.25rem]' : 'pr-12'
-          } ${
-            error ? 'border-ruby-600' : 'border-berry-200/80 hover:border-berry-300'
-          }`}
+          className={
+            isEditorial
+              ? `min-h-touch w-full rounded-none border-0 border-b bg-transparent pl-7 text-[15px] font-medium text-berry-900 placeholder:font-normal placeholder:text-berry-400/80 transition-colors duration-150 focus:outline-none ${
+                  capsLockOn ? 'pr-[7rem]' : 'pr-11'
+                } ${
+                  error
+                    ? 'border-ruby-600'
+                    : 'border-berry-200/90 hover:border-berry-300 focus:border-ruby-600'
+                }`
+              : `min-h-touch w-full rounded-xl border bg-white pl-10 text-[15px] text-berry-900 placeholder:text-berry-400 shadow-[0_1px_2px_rgba(51,16,26,0.04)] transition-all duration-150 focus:border-ruby-500 focus:outline-none focus:ring-4 focus:ring-ruby-500/15 ${
+                  capsLockOn ? 'pr-[7.25rem]' : 'pr-12'
+                } ${
+                  error ? 'border-ruby-600' : 'border-berry-200/80 hover:border-berry-300'
+                }`
+          }
         />
 
-        <div className="absolute right-1 flex items-center gap-0.5">
+        {isEditorial ? (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-[1.5px] origin-left scale-x-0 bg-sweety-ruby transition-transform duration-200 ease-out group-focus-within:scale-x-100"
+          />
+        ) : null}
+
+        <div className={`absolute flex items-center gap-0.5 ${isEditorial ? 'right-0' : 'right-1'}`}>
           {capsLockOn ? (
             <span
               id={`${id}-capslock`}

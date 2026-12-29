@@ -90,8 +90,10 @@ export function LoginPage() {
 
   return (
     <AuthLayout
-      heading="Welcome back"
-      subheading="Sign in to continue tracking your glucose."
+      eyebrow="Welcome back"
+      heading="Welcome"
+      headingAccent="back."
+      subheading="Sign in to continue tracking your daily glucose balance."
       footer={
         <>
           New to Sweety?{' '}
@@ -145,12 +147,15 @@ export function LoginPage() {
         ) : null}
 
         <div className="space-y-1.5">
-          <label htmlFor="login-email" className="block text-[13px] font-semibold text-berry-900">
+          <label
+            htmlFor="login-email"
+            className="block text-[11px] font-bold uppercase tracking-[0.14em] text-berry-500"
+          >
             Email address
           </label>
-          <div className="relative flex items-center">
+          <div className="group relative flex items-center">
             <Mail
-              className="pointer-events-none absolute left-3.5 h-4 w-4 text-berry-400"
+              className="pointer-events-none absolute left-0 h-4 w-4 text-berry-400 transition-colors group-focus-within:text-ruby-600"
               aria-hidden="true"
             />
             <input
@@ -164,9 +169,15 @@ export function LoginPage() {
               required
               aria-invalid={Boolean(errors.email)}
               aria-describedby={errors.email ? 'login-email-error' : undefined}
-              className={`min-h-touch w-full rounded-xl border bg-white pl-10 pr-4 text-[15px] text-berry-900 placeholder:text-berry-400 shadow-[0_1px_2px_rgba(51,16,26,0.04)] transition-all duration-150 focus:border-ruby-500 focus:outline-none focus:ring-4 focus:ring-ruby-500/15 ${
-                errors.email ? 'border-ruby-600' : 'border-berry-200/80 hover:border-berry-300'
+              className={`min-h-touch w-full rounded-none border-0 border-b bg-transparent pl-7 pr-2 text-[15px] font-medium text-berry-900 placeholder:font-normal placeholder:text-berry-400/80 transition-colors duration-150 focus:outline-none ${
+                errors.email
+                  ? 'border-ruby-600'
+                  : 'border-berry-200/90 hover:border-berry-300 focus:border-ruby-600'
               }`}
+            />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-[1.5px] origin-left scale-x-0 bg-sweety-ruby transition-transform duration-200 ease-out group-focus-within:scale-x-100"
             />
           </div>
           {errors.email ? (
@@ -184,13 +195,14 @@ export function LoginPage() {
           onChange={handleChange}
           autoComplete="current-password"
           placeholder="Enter your password"
+          variant="editorial"
           error={errors.password}
         />
 
         <button
           type="submit"
           disabled={submitting}
-          className="mt-2 inline-flex min-h-touch w-full items-center justify-center gap-2 rounded-xl bg-sweety-ruby px-6 text-sm font-semibold text-white shadow-[0_12px_24px_-12px_rgba(140,15,42,0.6),inset_0_1px_0_rgba(255,255,255,0.22)] transition-all duration-150 hover:brightness-105 active:translate-y-px active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-65"
+          className="group mt-3 inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-full bg-sweety-ruby px-7 text-[15px] font-semibold text-white shadow-[0_14px_28px_-12px_rgba(140,15,42,0.58),inset_0_1px_0_rgba(255,255,255,0.22)] transition-all duration-150 hover:brightness-105 active:translate-y-px active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-65"
         >
           {submitting ? (
             <>
@@ -200,7 +212,10 @@ export function LoginPage() {
           ) : (
             <>
               Sign in
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              <ArrowRight
+                className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5"
+                aria-hidden="true"
+              />
             </>
           )}
         </button>

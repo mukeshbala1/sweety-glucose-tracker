@@ -189,31 +189,27 @@ export function OverviewPage() {
 
   return (
     <DashboardLayout>
-      {/* Crisp, compact header row (single date reference — keeps all 4 reading cards visible above the fold) */}
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="text-[clamp(1.6rem,1.3rem+0.9vw,2.1rem)] font-bold leading-tight tracking-[-0.03em] text-berry-900">
-            Glucose overview
+      {/* Editorial header row — single date reference, fits all 4 reading cards above the fold */}
+      <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0 space-y-0.5">
+          <div className="inline-flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-ruby-600">
+            <span className="h-px w-5 bg-ruby-500/60" aria-hidden="true" />
+            <span>
+              {formatDisplayDate(selectedDate)}
+              {isFresh && stats.count > 0 ? ` · ${stats.count} of 4 logged` : ''}
+            </span>
+          </div>
+          <h1 className="font-editorial text-[clamp(2.15rem,1.7rem+1.3vw,2.75rem)] font-normal leading-[1] tracking-[-0.015em] text-berry-900">
+            Glucose{' '}
+            <span className="sweety-hero-accent italic pr-1">overview.</span>
           </h1>
-          <p className="text-xs font-medium text-berry-500 sm:text-[13px]">
-            {formatDisplayDate(selectedDate)}
-            {isFresh && stats.count > 0 ? (
-              <>
-                {' '}
-                &middot;{' '}
-                <span className="font-semibold text-berry-700">
-                  {stats.count} of 4 logged
-                </span>
-              </>
-            ) : null}
-          </p>
         </div>
 
         <button
           type="button"
           onClick={() => openAddModal(nextMissingSlot?.key || 'morning_fasting')}
           disabled={isLoading || Boolean(state.error)}
-          className="inline-flex min-h-touch w-full items-center justify-center gap-2 rounded-xl bg-sweety-ruby px-5 text-sm font-semibold text-white shadow-[0_12px_24px_-12px_rgba(140,15,42,0.58),inset_0_1px_0_rgba(255,255,255,0.22)] transition-all duration-150 hover:brightness-105 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+          className="inline-flex min-h-touch w-full items-center justify-center gap-2 rounded-full bg-sweety-ruby px-6 text-sm font-semibold text-white shadow-[0_12px_24px_-12px_rgba(140,15,42,0.58),inset_0_1px_0_rgba(255,255,255,0.22)] transition-all duration-150 hover:brightness-105 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
           Add reading
@@ -240,28 +236,30 @@ export function OverviewPage() {
         </div>
       ) : null}
 
-      {/* Two Primary Bento Panels */}
-      <div className="mb-3 grid grid-cols-1 gap-3.5 lg:grid-cols-[0.9fr_1.1fr]">
-        {/* LEFT PANEL — DAILY TRACKING */}
-        <section className="flex flex-col items-center justify-between gap-1.5 rounded-[24px] border border-white/95 bg-white/90 p-4 shadow-[0_14px_34px_-22px_rgba(51,16,26,0.16)] backdrop-blur-xl lg:px-5 lg:py-4">
+      {/* Open Editorial Two-Column Workspace (zero nested box soup) */}
+      <div className="mb-4 grid grid-cols-1 gap-6 border-t border-berry-200/55 pt-4 lg:grid-cols-[0.86fr_1.14fr] lg:gap-0">
+        {/* LEFT — OPEN DAILY TRACKING STAGE */}
+        <section className="flex flex-col items-center justify-between gap-2 lg:pr-8">
           <div className="flex w-full items-start justify-between gap-3">
             <div className="min-w-0">
-              <h2 className="text-[15px] font-bold tracking-[-0.015em] text-berry-900">
+              <h2 className="text-[11px] font-bold uppercase tracking-[0.16em] text-berry-500">
                 Daily tracking
               </h2>
-              <p className="text-xs text-berry-500">Tap any ring segment or the glass to interact.</p>
+              <p className="mt-0.5 text-xs text-berry-400">
+                Tap any ring segment or glass to interact.
+              </p>
             </div>
             {isFresh ? (
               nextMissingSlot ? (
                 <button
                   type="button"
                   onClick={() => openAddModal(nextMissingSlot.key)}
-                  className="shrink-0 rounded-full border border-ruby-200/80 bg-rosewash-100/90 px-3 py-1 text-[11px] font-semibold text-ruby-700 transition-colors hover:bg-ruby-600 hover:text-white"
+                  className="shrink-0 border-b border-ruby-500/50 pb-0.5 text-xs font-semibold text-ruby-600 transition-colors hover:border-ruby-600"
                 >
-                  Next: {nextMissingSlot.shortLabel}
+                  Next: {nextMissingSlot.shortLabel} &rarr;
                 </button>
               ) : (
-                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-status-targetBg px-3 py-1 text-[11px] font-semibold text-status-target">
+                <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-status-target">
                   <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                   All logged
                 </span>
@@ -282,26 +280,27 @@ export function OverviewPage() {
           />
         </section>
 
-        {/* RIGHT PANEL — DAILY SUMMARY */}
-        <section className="flex flex-col justify-between gap-3 rounded-[24px] border border-white/95 bg-white/90 p-4 shadow-[0_14px_34px_-22px_rgba(51,16,26,0.16)] backdrop-blur-xl lg:px-5 lg:py-4">
+        {/* RIGHT — OPEN HAIRLINE-RULED DAILY SUMMARY */}
+        <section className="flex flex-col justify-between gap-4 border-t border-berry-200/55 pt-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-[15px] font-bold tracking-[-0.015em] text-berry-900">
+              <h2 className="text-[11px] font-bold uppercase tracking-[0.16em] text-berry-500">
                 Daily summary
               </h2>
-              <p className="text-xs text-berry-500">
+              <p className="mt-0.5 text-xs text-berry-400">
                 {isLoading ? 'Loading latest values…' : 'Key metrics for the selected date.'}
               </p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-4">
               {isFresh && dailyReport?.stats?.count > 0 ? (
-                <span className="inline-flex items-center rounded-full bg-status-targetBg px-2.5 py-1 text-[11px] font-semibold text-status-target">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-status-target">
+                  <span className="h-1.5 w-1.5 rounded-full bg-status-target" aria-hidden="true" />
                   {dailyReport.inTargetCount} in target
                 </span>
               ) : null}
               <Link
                 to="/reports"
-                className="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-berry-200/75 bg-white px-3.5 text-xs font-semibold text-berry-800 shadow-sm transition-colors hover:border-ruby-200 hover:bg-rosewash-50 hover:text-ruby-700"
+                className="inline-flex min-h-[36px] items-center gap-1 text-xs font-semibold text-berry-800 underline-offset-4 transition-colors hover:text-ruby-600 hover:underline"
               >
                 View reports
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -309,98 +308,82 @@ export function OverviewPage() {
             </div>
           </div>
 
-          {/* Upgraded 2x2 KPI Grid */}
+          {/* Open Hairline-Ruled 2x2 Editorial Metric Matrix */}
           {isLoading ? (
-            <div className="grid grid-cols-2 gap-2.5" role="status" aria-label="Loading daily summary">
+            <div className="grid grid-cols-2 border-y border-berry-200/50 py-3" role="status" aria-label="Loading daily summary">
               {[0, 1, 2, 3].map((idx) => (
-                <div key={idx} className="rounded-2xl border border-berry-200/50 bg-rosewash-50/40 p-3">
+                <div key={idx} className="p-3">
                   <SkeletonBlock className="h-3 w-16" />
-                  <SkeletonBlock className="mt-2 h-7 w-20" />
+                  <SkeletonBlock className="mt-2 h-8 w-20" />
                 </div>
               ))}
             </div>
           ) : (
-            <div className="grid grid-cols-2 gap-2.5">
-              <div className="relative overflow-hidden rounded-2xl border border-ruby-200/60 bg-gradient-to-br from-rosewash-50 via-white to-rosewash-100/50 px-3.5 py-3 shadow-sm">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-[11px] font-bold uppercase tracking-[0.07em] text-ruby-600/85">
-                    Average
-                  </p>
-                  <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-ruby-600/10 text-ruby-600">
-                    <Activity className="h-3.5 w-3.5" aria-hidden="true" />
-                  </span>
-                </div>
-                <p className="mt-1.5 flex items-baseline gap-1 font-semibold tabular-nums tracking-[-0.03em] text-ruby-600">
-                  <span className="text-[clamp(1.55rem,1.25rem+0.8vw,2rem)] leading-none">
+            <div className="grid grid-cols-2 border-y border-berry-200/50 sm:grid-cols-4">
+              <div className="py-3.5 pr-4">
+                <p className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.14em] text-ruby-600">
+                  <Activity className="h-3 w-3" aria-hidden="true" />
+                  Average
+                </p>
+                <p className="mt-1.5 flex items-baseline gap-1">
+                  <span className="sweety-hero-accent font-editorial text-[2.35rem] leading-none tabular-nums">
                     <AnimatedNumber value={stats.average} decimals={1} />
                   </span>
-                  <span className="text-xs font-medium text-berry-500">
-                    {stats.average !== null ? 'mg/dL' : 'No data'}
+                  <span className="text-[11px] font-medium text-berry-500">
+                    {stats.average !== null ? 'mg/dL' : ''}
                   </span>
                 </p>
               </div>
 
-              <div className="rounded-2xl border border-berry-200/55 bg-rosewash-50/35 px-3.5 py-3">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-[11px] font-bold uppercase tracking-[0.07em] text-berry-400">
-                    Highest
-                  </p>
-                  <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-white text-ruby-600 shadow-sm">
-                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </span>
-                </div>
-                <p className="mt-1.5 flex items-baseline gap-1 font-semibold tabular-nums tracking-[-0.03em] text-berry-900">
-                  <span className="text-[clamp(1.55rem,1.25rem+0.8vw,2rem)] leading-none">
+              <div className="border-l border-berry-200/50 py-3.5 pl-4 pr-3">
+                <p className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.14em] text-berry-400">
+                  <ArrowUpRight className="h-3 w-3 text-ruby-500" aria-hidden="true" />
+                  Highest
+                </p>
+                <p className="mt-1.5 flex items-baseline gap-1 text-berry-900">
+                  <span className="font-editorial text-[2.35rem] leading-none tabular-nums">
                     <AnimatedNumber value={stats.highest} />
                   </span>
-                  <span className="text-xs font-medium text-berry-500">
-                    {stats.highest !== null ? 'mg/dL' : 'No data'}
+                  <span className="text-[11px] font-medium text-berry-500">
+                    {stats.highest !== null ? 'mg/dL' : ''}
                   </span>
                 </p>
               </div>
 
-              <div className="rounded-2xl border border-berry-200/55 bg-rosewash-50/35 px-3.5 py-3">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-[11px] font-bold uppercase tracking-[0.07em] text-berry-400">
-                    Lowest
-                  </p>
-                  <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-white text-status-target shadow-sm">
-                    <ArrowDownRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </span>
-                </div>
-                <p className="mt-1.5 flex items-baseline gap-1 font-semibold tabular-nums tracking-[-0.03em] text-berry-900">
-                  <span className="text-[clamp(1.55rem,1.25rem+0.8vw,2rem)] leading-none">
+              <div className="border-t border-berry-200/50 py-3.5 pr-4 sm:border-l sm:border-t-0 sm:pl-4 sm:pr-3">
+                <p className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.14em] text-berry-400">
+                  <ArrowDownRight className="h-3 w-3 text-status-target" aria-hidden="true" />
+                  Lowest
+                </p>
+                <p className="mt-1.5 flex items-baseline gap-1 text-berry-900">
+                  <span className="font-editorial text-[2.35rem] leading-none tabular-nums">
                     <AnimatedNumber value={stats.lowest} />
                   </span>
-                  <span className="text-xs font-medium text-berry-500">
-                    {stats.lowest !== null ? 'mg/dL' : 'No data'}
+                  <span className="text-[11px] font-medium text-berry-500">
+                    {stats.lowest !== null ? 'mg/dL' : ''}
                   </span>
                 </p>
               </div>
 
-              <div className="rounded-2xl border border-berry-200/55 bg-rosewash-50/35 px-3.5 py-3">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-[11px] font-bold uppercase tracking-[0.07em] text-berry-400">
-                    Count
-                  </p>
-                  <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-white text-berry-600 shadow-sm">
-                    <Hash className="h-3.5 w-3.5" aria-hidden="true" />
-                  </span>
-                </div>
-                <p className="mt-1.5 flex items-baseline gap-1 font-semibold tabular-nums tracking-[-0.03em] text-berry-900">
-                  <span className="text-[clamp(1.55rem,1.25rem+0.8vw,2rem)] leading-none">
+              <div className="border-l border-t border-berry-200/50 py-3.5 pl-4 sm:border-t-0">
+                <p className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.14em] text-berry-400">
+                  <Hash className="h-3 w-3" aria-hidden="true" />
+                  Count
+                </p>
+                <p className="mt-1.5 flex items-baseline gap-1 text-berry-900">
+                  <span className="font-editorial text-[2.35rem] leading-none tabular-nums">
                     <AnimatedNumber value={stats.count} />
                   </span>
-                  <span className="text-xs font-medium text-berry-500">
-                    {stats.count === 1 ? 'reading' : 'readings'}
+                  <span className="text-[11px] font-medium text-berry-500">
+                    {stats.count === 1 ? 'entry' : 'entries'}
                   </span>
                 </p>
               </div>
             </div>
           )}
 
-          {/* Labeled Dynamic Trend Chart with Soft Target Band */}
-          <div className="rounded-2xl border border-berry-200/55 bg-rosewash-50/30 px-3.5 pb-2 pt-2.5">
+          {/* Open Borderless Trend Chart */}
+          <div className="pt-1">
             <div className="mb-1 flex items-center justify-between gap-2">
               <p className="text-xs font-semibold text-berry-600">{sparklineCaption}</p>
               {showDailyTargetBand ? (
@@ -411,11 +394,11 @@ export function OverviewPage() {
               ) : null}
             </div>
             {isLoading ? (
-              <SkeletonBlock className="h-[104px] w-full" />
+              <SkeletonBlock className="h-[118px] w-full" />
             ) : sparklineData.length >= 2 ? (
-              <div className="h-[104px] w-full">
+              <div className="h-[118px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={sparklineData} margin={{ top: 8, right: 12, left: 12, bottom: 0 }}>
+                  <AreaChart data={sparklineData} margin={{ top: 10, right: 12, left: 12, bottom: 0 }}>
                     <defs>
                       <linearGradient id="sweetySparkFill" x1="0" y1="0" x2="0" y2="1">
                         <stop offset="0%" stopColor="#C8102E" stopOpacity={0.22} />
@@ -424,7 +407,7 @@ export function OverviewPage() {
                     </defs>
                     <CartesianGrid
                       vertical={false}
-                      stroke="rgba(125,74,86,0.1)"
+                      stroke="rgba(125,74,86,0.12)"
                       strokeDasharray="3 3"
                     />
                     {showDailyTargetBand ? (
@@ -460,9 +443,9 @@ export function OverviewPage() {
                       type="monotone"
                       dataKey="value"
                       stroke="#C8102E"
-                      strokeWidth={2.5}
+                      strokeWidth={2.25}
                       fill="url(#sweetySparkFill)"
-                      dot={{ r: 4, fill: '#FFFFFF', stroke: '#C8102E', strokeWidth: 2.25 }}
+                      dot={{ r: 4, fill: '#FFFFFF', stroke: '#C8102E', strokeWidth: 2 }}
                       activeDot={{ r: 5.5, fill: '#C8102E', stroke: '#FFFFFF', strokeWidth: 2 }}
                       isAnimationActive={!prefersReducedMotion}
                     />
@@ -470,23 +453,23 @@ export function OverviewPage() {
                 </ResponsiveContainer>
               </div>
             ) : (
-              <p className="py-8 text-center text-xs text-berry-400">
+              <p className="py-10 text-center text-xs italic text-berry-400">
                 {state.error
                   ? 'Trend unavailable right now.'
-                  : 'Log at least two readings to see your trend chart.'}
+                  : 'Log at least two readings to see your trend curve.'}
               </p>
             )}
           </div>
         </section>
       </div>
 
-      {/* Four Daily Reading Cards */}
+      {/* Open Editorial Reading Slots Ledger */}
       <section aria-label="Daily reading slots">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-[15px] font-bold tracking-[-0.015em] text-berry-900">
+          <h2 className="text-[11px] font-bold uppercase tracking-[0.16em] text-berry-500">
             Today&rsquo;s reading slots
           </h2>
-          <span className="text-xs font-medium text-berry-500">
+          <span className="text-xs font-medium text-berry-400">
             Targets: {user?.targets?.fastingMin}&ndash;{user?.targets?.fastingMax} fasting &middot;{' '}
             {user?.targets?.postmealMin}&ndash;{user?.targets?.postmealMax} after meals
           </span>

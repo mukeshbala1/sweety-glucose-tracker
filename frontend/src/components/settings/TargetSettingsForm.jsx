@@ -170,10 +170,13 @@ export function TargetSettingsForm() {
 
   const renderNumberField = (id, name, label, value, error, minBound, maxBound) => (
     <div className="space-y-1">
-      <label htmlFor={id} className="block text-[13px] font-medium text-berry-700">
+      <label
+        htmlFor={id}
+        className="block text-[10px] font-bold uppercase tracking-[0.16em] text-berry-500"
+      >
         {label}
       </label>
-      <div className="relative flex items-center">
+      <div className="group relative flex items-center">
         <input
           id={id}
           name={name}
@@ -186,13 +189,19 @@ export function TargetSettingsForm() {
           onChange={handleChange}
           aria-invalid={Boolean(error)}
           aria-describedby={error ? `${id}-error` : undefined}
-          className={`min-h-touch w-full rounded-xl border bg-white px-3.5 pr-16 text-base font-medium tabular-nums text-berry-900 shadow-sm transition-all focus:border-ruby-500/80 focus:outline-none focus:ring-4 focus:ring-ruby-500/15 ${
-            error ? 'border-ruby-600' : 'border-berry-200/80 hover:border-berry-300'
+          className={`min-h-touch w-full rounded-none border-0 border-b bg-transparent pr-14 font-editorial text-2xl tabular-nums text-berry-900 transition-colors focus:outline-none ${
+            error
+              ? 'border-ruby-600'
+              : 'border-berry-200/90 hover:border-berry-300 focus:border-ruby-600'
           }`}
         />
-        <span className="pointer-events-none absolute right-3.5 text-xs font-medium text-berry-400">
+        <span className="pointer-events-none absolute right-0 text-xs font-medium text-berry-400">
           mg/dL
         </span>
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-[1.5px] origin-left scale-x-0 bg-sweety-ruby transition-transform duration-200 ease-out group-focus-within:scale-x-100"
+        />
       </div>
       {error ? (
         <p id={`${id}-error`} role="alert" className="text-xs font-medium text-ruby-600">
@@ -254,29 +263,24 @@ export function TargetSettingsForm() {
           ) : null}
         </AnimatePresence>
 
-        {/* Two Separate Target Range Cards */}
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          {/* Card 1: Morning (fasting) */}
+        {/* Open Hairline Two-Column Target Ranges (zero nested box soup!) */}
+        <div className="grid grid-cols-1 border-y border-berry-200/55 lg:grid-cols-2">
+          {/* Range 1: Morning (fasting) */}
           <motion.fieldset
-            initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-            className="sweety-card flex flex-col justify-between gap-4 border-white/95 bg-white/85 p-5 shadow-[0_14px_34px_-22px_rgba(140,15,42,0.16)] sm:p-6"
+            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+            className="flex flex-col justify-between gap-5 py-6 lg:pr-10"
           >
-            <div className="flex items-start gap-3.5">
-              <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-white bg-rosewash-100/90 text-ruby-600 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_8px_18px_-10px_rgba(200,16,46,0.28)]">
-                <Sunrise className="h-6 w-6" aria-hidden="true" />
-              </span>
-              <div className="min-w-0 space-y-1.5">
-                <legend className="text-base font-semibold leading-tight text-berry-900 sm:text-lg">
+            <div className="flex items-start justify-between gap-3">
+              <div className="space-y-1">
+                <legend className="flex items-center gap-2 font-editorial text-2xl leading-tight text-berry-900">
+                  <Sunrise className="h-5 w-5 text-ruby-600" aria-hidden="true" />
                   Morning (fasting)
                 </legend>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-rosewash-100/80 px-2.5 py-0.5 text-xs font-medium text-berry-700">
-                    <Sunrise className="h-3 w-3 text-ruby-600" aria-hidden="true" />
-                    Fasting
-                  </span>
-                </div>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-berry-400">
+                  Fasting
+                </p>
               </div>
             </div>
 
@@ -290,7 +294,7 @@ export function TargetSettingsForm() {
               onMaxChange={(v) => setFieldValue('targetFastingMax', v)}
             />
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-6">
               {renderNumberField(
                 'fasting-min',
                 'targetFastingMin',
@@ -312,31 +316,29 @@ export function TargetSettingsForm() {
             </div>
           </motion.fieldset>
 
-          {/* Card 2: After meals */}
+          {/* Range 2: After meals */}
           <motion.fieldset
-            initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.34, delay: 0.05, ease: [0.22, 1, 0.36, 1] }}
-            className="sweety-card flex flex-col justify-between gap-4 border-white/95 bg-white/85 p-5 shadow-[0_14px_34px_-22px_rgba(140,15,42,0.16)] sm:p-6"
+            transition={{ duration: 0.32, delay: 0.05, ease: [0.22, 1, 0.36, 1] }}
+            className="flex flex-col justify-between gap-5 border-t border-berry-200/55 py-6 lg:border-l lg:border-t-0 lg:pl-10"
           >
-            <div className="flex items-start gap-3.5">
-              <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-white bg-rosewash-100/90 text-ruby-600 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_8px_18px_-10px_rgba(200,16,46,0.28)]">
-                <Utensils className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <div className="min-w-0 space-y-1.5">
-                <legend className="text-base font-semibold leading-tight text-berry-900 sm:text-lg">
+            <div className="flex items-start justify-between gap-3">
+              <div className="space-y-1">
+                <legend className="flex items-center gap-2 font-editorial text-2xl leading-tight text-berry-900">
+                  <Utensils className="h-5 w-5 text-ruby-600" aria-hidden="true" />
                   After meals
                 </legend>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-rosewash-100/80 px-2.5 py-0.5 text-xs font-medium text-berry-700">
+                <div className="flex flex-wrap items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-berry-400">
+                  <span className="inline-flex items-center gap-1">
                     <Coffee className="h-3 w-3 text-ruby-600" aria-hidden="true" />
                     Breakfast
                   </span>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-rosewash-100/80 px-2.5 py-0.5 text-xs font-medium text-berry-700">
+                  <span className="inline-flex items-center gap-1">
                     <Utensils className="h-3 w-3 text-ruby-600" aria-hidden="true" />
                     Lunch
                   </span>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-rosewash-100/80 px-2.5 py-0.5 text-xs font-medium text-berry-700">
+                  <span className="inline-flex items-center gap-1">
                     <Moon className="h-3 w-3 text-ruby-600" aria-hidden="true" />
                     Dinner
                   </span>
@@ -354,7 +356,7 @@ export function TargetSettingsForm() {
               onMaxChange={(v) => setFieldValue('targetPostmealMax', v)}
             />
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-6">
               {renderNumberField(
                 'postmeal-min',
                 'targetPostmealMin',
@@ -377,18 +379,18 @@ export function TargetSettingsForm() {
           </motion.fieldset>
         </div>
 
-        {/* Compact Bottom Action Bar */}
-        <div className="sweety-glass flex flex-col gap-3 rounded-2xl border-white/95 bg-white/85 px-4 py-3.5 shadow-[0_12px_30px_-20px_rgba(140,15,42,0.18)] sm:flex-row sm:items-center sm:justify-between sm:px-5">
-          <div className="flex items-start gap-2.5 text-xs leading-relaxed text-berry-600 sm:items-center sm:text-[13px]">
+        {/* Open Bottom Action Bar */}
+        <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-2 text-xs leading-relaxed text-berry-500 sm:items-center">
             <Info className="mt-0.5 h-4 w-4 shrink-0 text-ruby-600 sm:mt-0" aria-hidden="true" />
             <span>Personal tracking preferences, not medical advice.</span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 sm:shrink-0">
+          <div className="flex flex-wrap items-center gap-3 sm:shrink-0">
             <button
               type="button"
               onClick={handleResetDefaults}
-              className="inline-flex min-h-touch flex-1 items-center justify-center rounded-xl border border-ruby-200 bg-white px-4 text-sm font-semibold text-berry-900 shadow-sm transition-all duration-150 hover:border-ruby-300 hover:bg-rosewash-50 active:translate-y-px sm:flex-initial"
+              className="inline-flex min-h-touch flex-1 items-center justify-center rounded-full border border-berry-200/80 bg-transparent px-5 text-sm font-semibold text-berry-700 transition-colors hover:border-ruby-300 hover:text-ruby-600 sm:flex-initial"
             >
               Restore defaults
             </button>
@@ -396,7 +398,7 @@ export function TargetSettingsForm() {
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex min-h-touch flex-1 items-center justify-center gap-2 rounded-xl bg-sweety-ruby px-5 text-sm font-semibold text-white shadow-[0_10px_22px_-12px_rgba(140,15,42,0.6)] transition-all duration-150 hover:brightness-105 active:translate-y-px active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-65 sm:flex-initial"
+              className="inline-flex min-h-touch flex-1 items-center justify-center gap-2 rounded-full bg-sweety-ruby px-6 text-sm font-semibold text-white shadow-[0_12px_24px_-12px_rgba(140,15,42,0.58)] transition-all duration-150 hover:brightness-105 active:translate-y-px active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-65 sm:flex-initial"
             >
               {saving ? (
                 <>

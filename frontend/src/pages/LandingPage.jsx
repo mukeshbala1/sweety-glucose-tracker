@@ -90,20 +90,23 @@ export function LandingPage() {
                 transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
                 className="min-w-0 space-y-6 text-center lg:text-left"
               >
-                <div className="inline-flex min-h-[34px] items-center gap-2 rounded-full border border-berry-200/70 bg-white/90 px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-ruby-600 shadow-sm">
-                  <span className="h-1.5 w-1.5 rounded-full bg-ruby-500" aria-hidden="true" />
-                  Personal glucose tracking
+                <div className="inline-flex items-center gap-2.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-ruby-600 lg:justify-start">
+                  <span
+                    className="h-px w-7 bg-gradient-to-r from-ruby-500/30 to-ruby-500"
+                    aria-hidden="true"
+                  />
+                  <span>Personal glucose tracking</span>
                 </div>
 
-                <h1 className="text-[clamp(2.3rem,1.45rem+3.2vw,4.15rem)] font-bold leading-[1.06] tracking-[-0.035em] text-berry-900">
+                <h1 className="font-editorial text-[clamp(3.1rem,2rem+4.5vw,5.4rem)] font-normal leading-[0.98] tracking-[-0.015em] text-berry-900">
                   Your glucose.{' '}
                   <br className="hidden sm:block" />
-                  <span className="text-ruby-600">Your journey.</span>
+                  <span className="sweety-hero-accent italic pr-1.5">Your journey.</span>
                 </h1>
 
-                <p className="mx-auto max-w-lg text-[15px] leading-relaxed text-berry-500 sm:text-[17px] lg:mx-0">
-                  Track daily glucose readings, spot meaningful trends, and keep your personal
-                  target ranges in one calm, modern workspace.
+                <p className="mx-auto max-w-[30rem] text-[15px] font-normal leading-[1.7] tracking-[-0.005em] text-berry-500 sm:text-[17px] lg:mx-0">
+                  Track daily glucose readings, uncover meaningful trends, and keep your personal
+                  target ranges in one calm, focused space.
                 </p>
 
                 <div className="flex flex-col items-stretch justify-center gap-3 pt-1 sm:flex-row sm:items-center lg:justify-start">
@@ -160,11 +163,14 @@ export function LandingPage() {
         <section id="features" className="scroll-mt-24 py-12 sm:py-16">
           <Container>
             <div className="mx-auto mb-10 max-w-2xl space-y-2.5 text-center">
-              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-ruby-600">
-                Features
-              </p>
-              <h2 className="text-[clamp(1.65rem,1.3rem+1.4vw,2.45rem)] font-bold leading-tight tracking-[-0.03em] text-berry-900">
-                Designed for calm daily tracking.
+              <div className="inline-flex items-center gap-2.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-ruby-600">
+                <span className="h-px w-6 bg-ruby-500/60" aria-hidden="true" />
+                <span>Features</span>
+                <span className="h-px w-6 bg-ruby-500/60" aria-hidden="true" />
+              </div>
+              <h2 className="font-editorial text-[clamp(2.25rem,1.7rem+2vw,3.3rem)] font-normal leading-[1.04] tracking-[-0.015em] text-berry-900">
+                Designed for{' '}
+                <span className="sweety-hero-accent italic pr-1">calm</span> daily tracking.
               </h2>
               <p className="text-sm text-berry-500 sm:text-[15px]">
                 Every tool you need to turn everyday readings into clear, readable patterns.
@@ -194,11 +200,14 @@ export function LandingPage() {
         <section id="how-it-works" className="scroll-mt-24 py-12 sm:py-16">
           <Container>
             <div className="mx-auto mb-10 max-w-2xl space-y-2.5 text-center">
-              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-ruby-600">
-                How it works
-              </p>
-              <h2 className="text-[clamp(1.65rem,1.3rem+1.4vw,2.45rem)] font-bold leading-tight tracking-[-0.03em] text-berry-900">
-                Three steps to a lasting rhythm.
+              <div className="inline-flex items-center gap-2.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-ruby-600">
+                <span className="h-px w-6 bg-ruby-500/60" aria-hidden="true" />
+                <span>How it works</span>
+                <span className="h-px w-6 bg-ruby-500/60" aria-hidden="true" />
+              </div>
+              <h2 className="font-editorial text-[clamp(2.25rem,1.7rem+2vw,3.3rem)] font-normal leading-[1.04] tracking-[-0.015em] text-berry-900">
+                Three steps to a{' '}
+                <span className="sweety-hero-accent italic pr-1">lasting rhythm.</span>
               </h2>
             </div>
 
@@ -238,8 +247,9 @@ export function LandingPage() {
               />
 
               <div className="relative mx-auto max-w-xl space-y-4">
-                <h2 className="text-[clamp(1.55rem,1.25rem+1.2vw,2.2rem)] font-bold leading-tight tracking-[-0.025em] text-white">
-                  Built for clarity, every single day.
+                <h2 className="font-editorial text-[clamp(2.2rem,1.7rem+1.8vw,3.15rem)] font-normal leading-[1.04] tracking-[-0.015em] text-white">
+                  Built for clarity,{' '}
+                  <span className="italic text-rosewash-200">every single day.</span>
                 </h2>
                 <p className="text-sm leading-relaxed text-rosewash-100/90 sm:text-[15px]">
                   Your readings, trends, and personal ranges stay organized in one private place.

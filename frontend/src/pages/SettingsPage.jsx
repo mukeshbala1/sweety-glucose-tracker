@@ -11,13 +11,17 @@ export function SettingsPage() {
   return (
     <DashboardLayout>
       <div className="mx-auto w-full max-w-[1160px] space-y-5 lg:space-y-6">
-        {/* Compact Header */}
+        {/* Editorial Header */}
         <header className="space-y-0.5">
-          <h1 className="text-[clamp(1.75rem,1.45rem+1vw,2.35rem)] font-bold leading-tight tracking-[-0.03em] text-berry-900">
-            Settings
+          <div className="inline-flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-ruby-600">
+            <span className="h-px w-5 bg-ruby-500/60" aria-hidden="true" />
+            <span>Preferences</span>
+          </div>
+          <h1 className="font-editorial text-[clamp(2.25rem,1.75rem+1.5vw,3rem)] font-normal leading-[1] tracking-[-0.015em] text-berry-900">
+            <span className="sweety-hero-accent italic pr-1">Settings</span>
           </h1>
-          <p className="text-sm text-berry-500">
-            Manage your account and daily tracking preferences.
+          <p className="pt-0.5 text-sm text-berry-500">
+            Manage your profile and daily glucose tracking preferences.
           </p>
         </header>
 

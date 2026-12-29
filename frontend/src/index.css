@@ -538,6 +538,25 @@ html[data-theme='dark'] .sweety-range-input::-moz-range-thumb {
   border-color: #e12d4b;
 }
 
+/* Editorial display serif pairing for Landing hero typography */
+.font-editorial {
+  font-family: 'Instrument Serif', Georgia, Cambria, serif;
+}
+
+.sweety-hero-accent {
+  background: linear-gradient(110deg, #b80d29 0%, #d61f3c 55%, #ec5b76 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+html[data-theme='dark'] .sweety-hero-accent {
+  background: linear-gradient(110deg, #ff5f7d 0%, #ff8ca2 55%, #ffd2db 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
 /* Smooth theme transition */
 html,
 body {
