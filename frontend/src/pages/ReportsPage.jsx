@@ -314,6 +314,7 @@ export function ReportsPage() {
                       ]}
                     />
                     <Tooltip
+                      cursor={{ stroke: 'rgba(200,16,46,0.28)', strokeWidth: 1, strokeDasharray: '3 3' }}
                       contentStyle={tooltipStyle}
                       formatter={(val) => [`${val} mg/dL`, 'Glucose']}
                     />
@@ -349,6 +350,7 @@ export function ReportsPage() {
                       domain={[0, (dataMax) => Math.ceil((dataMax + 20) / 10) * 10]}
                     />
                     <Tooltip
+                      cursor={false}
                       contentStyle={tooltipStyle}
                       formatter={(val, _name, item) => [
                         `${val} mg/dL (${item?.payload?.count || 0} logged)`,
@@ -358,6 +360,7 @@ export function ReportsPage() {
                     <Bar
                       dataKey="average"
                       fill="#C8102E"
+                      activeBar={{ fill: '#E12D4B' }}
                       radius={[8, 8, 2, 2]}
                       maxBarSize={32}
                       isAnimationActive={!prefersReducedMotion}
