@@ -178,6 +178,31 @@
   animation: sweety-card-float 5.8s ease-in-out 2s infinite;
 }
 
+/* Normalize native browser password decorations so Caps Lock / autofill icons never stretch */
+input[type='password']::-webkit-caps-lock-indicator {
+  display: none !important;
+  visibility: hidden !important;
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  opacity: 0 !important;
+  width: 0 !important;
+  height: 0 !important;
+  margin: 0 !important;
+  pointer-events: none !important;
+}
+
+input[type='password']::-webkit-credentials-auto-fill-button {
+  width: 18px !important;
+  height: 18px !important;
+  margin-right: 4px !important;
+  align-self: center !important;
+}
+
+input[type='password']::-ms-reveal,
+input[type='password']::-ms-clear {
+  display: none;
+}
+
 /* Dual-handle accessible range slider thumbs */
 .sweety-range-input {
   -webkit-appearance: none;

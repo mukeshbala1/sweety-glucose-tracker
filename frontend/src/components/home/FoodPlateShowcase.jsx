@@ -70,38 +70,38 @@ export function FoodPlateShowcase() {
 
       {/* Clearly labeled floating sample preview cards */}
       <div className="mt-5 grid w-full grid-cols-1 gap-3 sm:mt-0 sm:block">
-        <div className="sample-float-a sweety-card flex items-center gap-3 px-4 py-2.5 sm:absolute sm:left-0 sm:top-6 sm:z-30 sm:whitespace-nowrap">
+        <div className="sample-float-a flex items-center gap-3 rounded-2xl border border-white/95 bg-white/95 px-4 py-2.5 shadow-[0_14px_30px_-14px_rgba(51,16,26,0.18)] backdrop-blur-md sm:absolute sm:left-0 sm:top-6 sm:z-30 sm:whitespace-nowrap">
           <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rosewash-100 text-ruby-600">
             <Sunrise className="h-4 w-4" aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <span className="block text-[10px] font-semibold uppercase tracking-[0.08em] text-berry-400">
+            <span className="block text-[10px] font-bold uppercase tracking-[0.08em] text-berry-400">
               Sample &middot; Fasting
             </span>
-            <p className="numeric-light text-lg leading-tight text-berry-900">
+            <p className="numeric-light text-lg font-medium leading-tight text-berry-900">
               105 <span className="text-xs font-normal text-berry-500">mg/dL</span>
             </p>
           </div>
         </div>
 
-        <div className="sample-float-b sweety-card flex items-center gap-3 px-4 py-2.5 sm:absolute sm:bottom-12 sm:right-0 sm:z-30 sm:whitespace-nowrap">
+        <div className="sample-float-b flex items-center gap-3 rounded-2xl border border-white/95 bg-white/95 px-4 py-2.5 shadow-[0_14px_30px_-14px_rgba(51,16,26,0.18)] backdrop-blur-md sm:absolute sm:bottom-12 sm:right-0 sm:z-30 sm:whitespace-nowrap">
           <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-ruby-600 text-white shadow-sm">
             <Utensils className="h-4 w-4" aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <span className="block text-[10px] font-semibold uppercase tracking-[0.08em] text-berry-400">
+            <span className="block text-[10px] font-bold uppercase tracking-[0.08em] text-berry-400">
               Sample &middot; After lunch
             </span>
-            <p className="numeric-light text-lg leading-tight text-berry-900">
+            <p className="numeric-light text-lg font-medium leading-tight text-berry-900">
               124 <span className="text-xs font-normal text-berry-500">mg/dL</span>
             </p>
           </div>
         </div>
 
-        <div className="sample-float-c sweety-bubble flex items-center gap-2.5 px-4 py-2 sm:absolute sm:bottom-0 sm:left-6 sm:z-30">
+        <div className="sample-float-c flex items-center gap-2.5 rounded-full border border-white/95 bg-white/95 px-4 py-2 shadow-[0_14px_30px_-14px_rgba(51,16,26,0.18)] backdrop-blur-md sm:absolute sm:bottom-0 sm:left-6 sm:z-30">
           <TrendingUp className="h-4 w-4 shrink-0 text-ruby-600" aria-hidden="true" />
           <div className="flex items-baseline gap-1.5">
-            <span className="numeric-light text-base font-medium text-berry-900">120.3</span>
+            <span className="numeric-light text-base font-semibold text-berry-900">120.3</span>
             <span className="text-[11px] font-medium text-berry-500">sample avg</span>
           </div>
         </div>

@@ -32,17 +32,17 @@ export function LandingNavbar() {
       <Container>
         <nav
           aria-label="Primary navigation"
-          className="sweety-glass relative rounded-[1.5rem] px-3.5 py-2.5 sm:rounded-full sm:px-5"
+          className="relative rounded-2xl border border-white/95 bg-white/85 px-3.5 py-2 shadow-[0_14px_34px_-22px_rgba(51,16,26,0.18)] backdrop-blur-xl sm:rounded-full sm:px-4"
         >
           <div className="flex items-center justify-between gap-3">
             {/* Brand Logo */}
             <a
               href="#home"
-              className="inline-flex min-h-touch items-center gap-2.5 rounded-full pr-2 text-berry-900"
+              className="inline-flex min-h-touch min-w-touch items-center gap-2.5 rounded-full pr-2 text-berry-900"
               onClick={closeMenu}
             >
               <BrandMark size="md" />
-              <span className="text-xl font-bold tracking-tight">Sweety</span>
+              <span className="text-[19px] font-bold tracking-[-0.025em]">Sweety</span>
             </a>
 
             {/* Desktop navigation links */}
@@ -51,26 +51,35 @@ export function LandingNavbar() {
                 <a
                   key={link.href}
                   href={link.href}
-                  className="inline-flex min-h-touch items-center rounded-full px-4 text-sm font-medium text-berry-700 transition-colors hover:bg-white/75 hover:text-ruby-600"
+                  className="inline-flex min-h-touch min-w-touch items-center justify-center rounded-full px-4 text-sm font-medium text-berry-700 transition-colors hover:bg-rosewash-100/75 hover:text-ruby-600"
                 >
                   {link.label}
                 </a>
               ))}
             </div>
 
-            {/* Desktop auth CTAs */}
+            {/* Desktop auth actions (single source of Sign in + Get started on page) */}
             <div className="hidden items-center gap-2 md:flex">
               {!isLoading && isAuthenticated ? (
-                <Link to="/dashboard" className="sweety-btn-primary text-sm">
+                <Link
+                  to="/dashboard"
+                  className="inline-flex min-h-touch items-center justify-center rounded-full bg-sweety-ruby px-5 text-sm font-semibold text-white shadow-[0_10px_22px_-12px_rgba(140,15,42,0.6),inset_0_1px_0_rgba(255,255,255,0.22)] transition-all duration-150 hover:brightness-105 active:translate-y-px"
+                >
                   Dashboard
                 </Link>
               ) : (
                 <>
-                  <Link to="/login" className="sweety-btn-glass text-sm">
-                    Login
+                  <Link
+                    to="/login"
+                    className="inline-flex min-h-touch min-w-touch items-center justify-center rounded-full px-4 text-sm font-semibold text-berry-700 transition-colors hover:bg-rosewash-100/75 hover:text-ruby-600"
+                  >
+                    Sign in
                   </Link>
-                  <Link to="/register" className="sweety-btn-primary text-sm">
-                    Get Started
+                  <Link
+                    to="/register"
+                    className="inline-flex min-h-touch items-center justify-center rounded-full bg-sweety-ruby px-5 text-sm font-semibold text-white shadow-[0_10px_22px_-12px_rgba(140,15,42,0.6),inset_0_1px_0_rgba(255,255,255,0.22)] transition-all duration-150 hover:brightness-105 active:translate-y-px"
+                  >
+                    Get started
                   </Link>
                 </>
               )}
@@ -83,7 +92,7 @@ export function LandingNavbar() {
               aria-expanded={menuOpen}
               aria-controls="mobile-nav-menu"
               aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-              className="inline-flex h-touch w-touch min-h-touch min-w-touch items-center justify-center rounded-full border border-white/95 bg-white/80 text-berry-900 shadow-sm transition-colors hover:bg-white md:hidden"
+              className="inline-flex h-touch w-touch min-h-touch min-w-touch items-center justify-center rounded-xl border border-berry-200/70 bg-white text-berry-900 shadow-sm transition-colors hover:bg-rosewash-50 md:hidden"
             >
               {menuOpen ? (
                 <X className="h-5 w-5" aria-hidden="true" />
@@ -104,7 +113,7 @@ export function LandingNavbar() {
                   key={link.href}
                   href={link.href}
                   onClick={closeMenu}
-                  className="flex min-h-touch w-full items-center rounded-2xl px-4 text-sm font-medium text-berry-700 transition-colors hover:bg-white/80 hover:text-ruby-600"
+                  className="flex min-h-touch w-full items-center rounded-xl px-4 text-sm font-medium text-berry-700 transition-colors hover:bg-rosewash-50 hover:text-ruby-600"
                 >
                   {link.label}
                 </a>
@@ -115,7 +124,7 @@ export function LandingNavbar() {
                   <Link
                     to="/dashboard"
                     onClick={closeMenu}
-                    className="sweety-btn-primary w-full text-sm"
+                    className="inline-flex min-h-touch w-full items-center justify-center rounded-xl bg-sweety-ruby px-5 text-sm font-semibold text-white shadow-sm"
                   >
                     Dashboard
                   </Link>
@@ -124,16 +133,16 @@ export function LandingNavbar() {
                     <Link
                       to="/login"
                       onClick={closeMenu}
-                      className="sweety-btn-glass w-full text-sm"
+                      className="inline-flex min-h-touch w-full items-center justify-center rounded-xl border border-berry-200/80 bg-white px-5 text-sm font-semibold text-berry-800 hover:bg-rosewash-50"
                     >
-                      Login
+                      Sign in
                     </Link>
                     <Link
                       to="/register"
                       onClick={closeMenu}
-                      className="sweety-btn-primary w-full text-sm"
+                      className="inline-flex min-h-touch w-full items-center justify-center rounded-xl bg-sweety-ruby px-5 text-sm font-semibold text-white shadow-sm"
                     >
-                      Get Started
+                      Get started
                     </Link>
                   </>
                 )}

@@ -1,5 +1,5 @@
 import { forwardRef, useState } from 'react';
-import { Eye, EyeOff, Lock } from 'lucide-react';
+import { ArrowBigUp, Eye, EyeOff, Lock } from 'lucide-react';
 
 export const PasswordInput = forwardRef(function PasswordInput(
   {
@@ -61,31 +61,42 @@ export const PasswordInput = forwardRef(function PasswordInput(
           required={required}
           aria-invalid={Boolean(error)}
           aria-describedby={describedBy || undefined}
-          className={`min-h-touch w-full rounded-2xl border bg-white pl-10 pr-12 text-base text-berry-900 placeholder:text-berry-400 transition-all duration-150 focus:border-ruby-500/80 focus:outline-none focus:ring-4 focus:ring-ruby-500/15 ${
+          className={`min-h-touch w-full rounded-xl border bg-white pl-10 text-[15px] text-berry-900 placeholder:text-berry-400 shadow-[0_1px_2px_rgba(51,16,26,0.04)] transition-all duration-150 focus:border-ruby-500 focus:outline-none focus:ring-4 focus:ring-ruby-500/15 ${
+            capsLockOn ? 'pr-[7.25rem]' : 'pr-12'
+          } ${
             error ? 'border-ruby-600' : 'border-berry-200/80 hover:border-berry-300'
           }`}
         />
 
-        <button
-          type="button"
-          onClick={() => setVisible((prev) => !prev)}
-          aria-label={visible ? `Hide ${label.toLowerCase()}` : `Show ${label.toLowerCase()}`}
-          aria-pressed={visible}
-          className="absolute right-1 inline-flex h-touch w-touch min-h-touch min-w-touch items-center justify-center rounded-xl text-berry-500 transition-colors hover:bg-rosewash-100/80 hover:text-ruby-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ruby-600"
-        >
-          {visible ? (
-            <EyeOff className="h-4 w-4" aria-hidden="true" />
-          ) : (
-            <Eye className="h-4 w-4" aria-hidden="true" />
-          )}
-        </button>
-      </div>
+        <div className="absolute right-1 flex items-center gap-0.5">
+          {capsLockOn ? (
+            <span
+              id={`${id}-capslock`}
+              role="status"
+              aria-live="polite"
+              title="Caps Lock is on"
+              className="pointer-events-none inline-flex h-6 shrink-0 items-center gap-0.5 rounded-md border border-amber-200/90 bg-status-cautionBg px-1.5 text-[10px] font-bold uppercase tracking-wide text-status-caution"
+            >
+              <ArrowBigUp className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+              Caps
+            </span>
+          ) : null}
 
-      {capsLockOn ? (
-        <p id={`${id}-capslock`} className="text-xs font-medium text-status-caution">
-          Caps Lock is on.
-        </p>
-      ) : null}
+          <button
+            type="button"
+            onClick={() => setVisible((prev) => !prev)}
+            aria-label={visible ? `Hide ${label.toLowerCase()}` : `Show ${label.toLowerCase()}`}
+            aria-pressed={visible}
+            className="inline-flex h-touch w-touch min-h-touch min-w-touch shrink-0 items-center justify-center rounded-xl text-berry-500 transition-colors hover:bg-rosewash-100/80 hover:text-ruby-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ruby-600"
+          >
+            {visible ? (
+              <EyeOff className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <Eye className="h-4 w-4" aria-hidden="true" />
+            )}
+          </button>
+        </div>
+      </div>
 
       {showStrength && value ? (
         <PasswordStrengthBar password={value} />

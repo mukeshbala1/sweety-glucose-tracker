@@ -1,4 +1,5 @@
 import { READING_SLOTS } from '../../lib/glucose';
+import { GlucosePourAnimation } from './GlucosePourAnimation';
 
 const RADIUS = 152;
 const CENTER = 180;
@@ -12,13 +13,13 @@ export function FoodPlateRing({ readingsBySlot, onSelectSlot, disabled = false }
   return (
     <div className="flex flex-col items-center justify-center gap-2.5">
       <div className="relative flex aspect-square w-full max-w-[260px] items-center justify-center sm:max-w-[276px] lg:max-w-[260px] xl:max-w-[272px]">
-        {/* Ambient soft rose glow */}
+        {/* Ambient soft rose + aqua glow */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-2 rounded-full blur-2xl"
           style={{
             background:
-              'radial-gradient(circle, rgba(200, 16, 46, 0.16) 0%, rgba(250, 221, 226, 0.46) 56%, transparent 80%)',
+              'radial-gradient(circle, rgba(200, 16, 46, 0.14) 0%, rgba(162, 224, 244, 0.24) 48%, rgba(250, 221, 226, 0.36) 70%, transparent 86%)',
           }}
         />
 
@@ -75,14 +76,8 @@ export function FoodPlateRing({ readingsBySlot, onSelectSlot, disabled = false }
           </g>
         </svg>
 
-        {/* Prominent floating photorealistic food plate */}
-        <div className="plate-float relative z-10 aspect-square w-[79%] overflow-hidden rounded-full border-4 border-white/95 bg-rosewash-50 shadow-[0_22px_44px_-12px_rgba(140,15,42,0.3)]">
-          <img
-            src="/images/food-plate.jpg"
-            alt="Minimalist white plate with a flaky croissant, strawberries, raspberries, blueberries, and mint leaves"
-            className="h-full w-full scale-[1.22] object-cover object-center"
-          />
-        </div>
+        {/* Animated Glucose/ORS packet cut & pour into glass of water */}
+        <GlucosePourAnimation recordedCount={recordedCount} />
 
         {/* Slowly moving transparent glass orbit ring (front highlight) */}
         <svg
