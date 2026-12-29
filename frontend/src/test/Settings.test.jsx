@@ -64,7 +64,7 @@ describe('Phase 10 Settings Page Redesign', () => {
     expect(screen.getByText(/Personal tracking preferences, not medical advice/i)).toBeInTheDocument();
   });
 
-  it('synchronizes dual-handle range sliders with numeric inputs and restores defaults', async () => {
+  it('updates dual-handle range sliders and restores defaults', async () => {
     const user = userEvent.setup();
     renderSettings(
       vi.fn().mockResolvedValue({
@@ -77,30 +77,31 @@ describe('Phase 10 Settings Page Redesign', () => {
     await screen.findByText('demo@sweety.local');
     const fastingMinSlider = screen.getByLabelText('Fasting minimum slider');
     const fastingMaxSlider = screen.getByLabelText('Fasting maximum slider');
-    const fastingMinInput = document.getElementById('fasting-min');
-    const fastingMaxInput = document.getElementById('fasting-max');
+    const postmealMaxSlider = screen.getByLabelText('After-meal maximum slider');
 
-    await waitFor(() => expect(fastingMinInput).toHaveValue(80));
+    // Duplicate numeric inputs below sliders should not be rendered
+    expect(document.getElementById('fasting-min')).not.toBeInTheDocument();
+    expect(document.getElementById('postmeal-max')).not.toBeInTheDocument();
+
+    await waitFor(() => expect(fastingMinSlider).toHaveValue('80'));
     fireEvent.change(fastingMinSlider, { target: { value: '75' } });
     fireEvent.change(fastingMaxSlider, { target: { value: '145' } });
+    fireEvent.change(postmealMaxSlider, { target: { value: '195' } });
+
     await waitFor(() => {
-      expect(fastingMinInput).toHaveValue(75);
-      expect(fastingMaxInput).toHaveValue(145);
+      expect(fastingMinSlider).toHaveValue('75');
+      expect(fastingMaxSlider).toHaveValue('145');
+      expect(postmealMaxSlider).toHaveValue('195');
     });
 
-    const postmealMaxSlider = screen.getByLabelText('After-meal maximum slider');
-    const postmealMaxInput = document.getElementById('postmeal-max');
-    fireEvent.change(postmealMaxSlider, { target: { value: '195' } });
-    expect(postmealMaxInput).toHaveValue(195);
-
     await user.click(screen.getByRole('button', { name: /Restore defaults/i }));
-    expect(fastingMinInput).toHaveValue(80);
-    expect(fastingMaxInput).toHaveValue(130);
-    expect(document.getElementById('postmeal-min')).toHaveValue(80);
-    expect(postmealMaxInput).toHaveValue(180);
+    expect(fastingMinSlider).toHaveValue('80');
+    expect(fastingMaxSlider).toHaveValue('130');
+    expect(screen.getByLabelText('After-meal minimum slider')).toHaveValue('80');
+    expect(postmealMaxSlider).toHaveValue('180');
   });
 
-  it('validates invalid min/max combinations and displays API errors cleanly', async () => {
+  it('displays API errors cleanly when saving fails', async () => {
     const user = userEvent.setup();
     const fetchMock = vi.fn().mockImplementation((url, options) => {
       if (url === '/api/auth/me') {
@@ -126,15 +127,7 @@ describe('Phase 10 Settings Page Redesign', () => {
     renderSettings(fetchMock);
     await screen.findByText('demo@sweety.local');
 
-    const fastingMin = document.getElementById('fasting-min');
-    await user.clear(fastingMin);
-    await user.type(fastingMin, '150');
-    await user.click(screen.getByRole('button', { name: /Save settings/i }));
-    expect(await screen.findByText(/Maximum must be greater than minimum/i)).toBeInTheDocument();
-
-    // Fix value and verify API error handling
-    await user.clear(fastingMin);
-    await user.type(fastingMin, '78');
+    fireEvent.change(screen.getByLabelText('Fasting minimum slider'), { target: { value: '78' } });
     await user.click(screen.getByRole('button', { name: /Save settings/i }));
     expect(await screen.findByText(/Unable to save right now/i)).toBeInTheDocument();
   });

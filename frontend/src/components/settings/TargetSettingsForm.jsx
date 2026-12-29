@@ -65,23 +65,6 @@ export function TargetSettingsForm() {
     if (savedPulse) setSavedPulse(false);
   };
 
-  const handleChange = (event) => {
-    const { name, value } = event.target;
-    setValues((prev) => ({ ...prev, [name]: value }));
-    setErrors((prev) => {
-      const next = { ...prev };
-      delete next[name];
-      if (name === 'targetFastingMin' || name === 'targetFastingMax') {
-        delete next.targetFastingMax;
-      }
-      if (name === 'targetPostmealMin' || name === 'targetPostmealMax') {
-        delete next.targetPostmealMax;
-      }
-      return next;
-    });
-    clearFeedback();
-  };
-
   const setFieldValue = (name, nextNumber) => {
     setValues((prev) => ({ ...prev, [name]: String(nextNumber) }));
     setErrors((prev) => {
@@ -168,49 +151,6 @@ export function TargetSettingsForm() {
   const pMinNum = parseWholeNumber(values.targetPostmealMin);
   const pMaxNum = parseWholeNumber(values.targetPostmealMax);
 
-  const renderNumberField = (id, name, label, value, error, minBound, maxBound) => (
-    <div className="space-y-1">
-      <label
-        htmlFor={id}
-        className="block text-[10px] font-bold uppercase tracking-[0.16em] text-berry-500"
-      >
-        {label}
-      </label>
-      <div className="group relative flex items-center">
-        <input
-          id={id}
-          name={name}
-          type="number"
-          inputMode="numeric"
-          step="1"
-          min={minBound}
-          max={maxBound}
-          value={value}
-          onChange={handleChange}
-          aria-invalid={Boolean(error)}
-          aria-describedby={error ? `${id}-error` : undefined}
-          className={`min-h-touch w-full rounded-none border-0 border-b bg-transparent pr-14 font-editorial text-2xl tabular-nums text-berry-900 transition-colors focus:outline-none ${
-            error
-              ? 'border-ruby-600'
-              : 'border-berry-200/90 hover:border-berry-300 focus:border-ruby-600'
-          }`}
-        />
-        <span className="pointer-events-none absolute right-0 text-xs font-medium text-berry-400">
-          mg/dL
-        </span>
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-[1.5px] origin-left scale-x-0 bg-sweety-ruby transition-transform duration-200 ease-out group-focus-within:scale-x-100"
-        />
-      </div>
-      {error ? (
-        <p id={`${id}-error`} role="alert" className="text-xs font-medium text-ruby-600">
-          {error}
-        </p>
-      ) : null}
-    </div>
-  );
-
   return (
     <section aria-labelledby="target-ranges-heading" className="space-y-4">
       <div className="space-y-0.5">
@@ -293,27 +233,6 @@ export function TargetSettingsForm() {
               onMinChange={(v) => setFieldValue('targetFastingMin', v)}
               onMaxChange={(v) => setFieldValue('targetFastingMax', v)}
             />
-
-            <div className="grid grid-cols-2 gap-6">
-              {renderNumberField(
-                'fasting-min',
-                'targetFastingMin',
-                'Minimum',
-                values.targetFastingMin,
-                errors.targetFastingMin,
-                40,
-                200,
-              )}
-              {renderNumberField(
-                'fasting-max',
-                'targetFastingMax',
-                'Maximum',
-                values.targetFastingMax,
-                errors.targetFastingMax,
-                60,
-                400,
-              )}
-            </div>
           </motion.fieldset>
 
           {/* Range 2: After meals */}
@@ -355,27 +274,6 @@ export function TargetSettingsForm() {
               onMinChange={(v) => setFieldValue('targetPostmealMin', v)}
               onMaxChange={(v) => setFieldValue('targetPostmealMax', v)}
             />
-
-            <div className="grid grid-cols-2 gap-6">
-              {renderNumberField(
-                'postmeal-min',
-                'targetPostmealMin',
-                'Minimum',
-                values.targetPostmealMin,
-                errors.targetPostmealMin,
-                40,
-                200,
-              )}
-              {renderNumberField(
-                'postmeal-max',
-                'targetPostmealMax',
-                'Maximum',
-                values.targetPostmealMax,
-                errors.targetPostmealMax,
-                60,
-                400,
-              )}
-            </div>
           </motion.fieldset>
         </div>
 

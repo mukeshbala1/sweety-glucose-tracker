@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -195,7 +195,7 @@ describe('Authentication, Guards & Settings UI', () => {
     expect(await screen.findByRole('heading', { name: /Glucose overview/i })).toBeInTheDocument();
   });
 
-  it('validates target ranges and sends X-CSRF-Token on /settings', async () => {
+  it('updates target ranges via sliders and sends X-CSRF-Token on /settings', async () => {
     const user = userEvent.setup();
     const fetchMock = vi.fn().mockImplementation((url, options) => {
       if (url === '/api/auth/me') {
@@ -228,24 +228,10 @@ describe('Authentication, Guards & Settings UI', () => {
       expect(screen.getByRole('heading', { name: /Personal Target Ranges/i })).toBeInTheDocument();
     });
 
-    const fastingMin = document.getElementById('fasting-min');
-    const fastingMax = document.getElementById('fasting-max');
-    const postmealMin = document.getElementById('postmeal-min');
-    const postmealMax = document.getElementById('postmeal-max');
-
-    await user.clear(fastingMin);
-    await user.type(fastingMin, '140');
-    await user.click(screen.getByRole('button', { name: /Save settings/i }));
-    expect(await screen.findByText(/Maximum must be greater than minimum/i)).toBeInTheDocument();
-
-    await user.clear(fastingMin);
-    await user.type(fastingMin, '75');
-    await user.clear(fastingMax);
-    await user.type(fastingMax, '125');
-    await user.clear(postmealMin);
-    await user.type(postmealMin, '85');
-    await user.clear(postmealMax);
-    await user.type(postmealMax, '170');
+    fireEvent.change(screen.getByLabelText('Fasting minimum slider'), { target: { value: '75' } });
+    fireEvent.change(screen.getByLabelText('Fasting maximum slider'), { target: { value: '125' } });
+    fireEvent.change(screen.getByLabelText('After-meal minimum slider'), { target: { value: '85' } });
+    fireEvent.change(screen.getByLabelText('After-meal maximum slider'), { target: { value: '170' } });
     await user.click(screen.getByRole('button', { name: /Save settings/i }));
 
     expect(await screen.findByText(/Personal tracking targets saved/i)).toBeInTheDocument();
@@ -253,5 +239,11 @@ describe('Authentication, Guards & Settings UI', () => {
     const patchCall = fetchMock.mock.calls.find(([url]) => url === '/api/users/targets');
     expect(patchCall[1].credentials).toBe('include');
     expect(patchCall[1].headers['X-CSRF-Token']).toBe('test-csrf-token-value-0123456789abcdef');
+    expect(JSON.parse(patchCall[1].body)).toEqual({
+      targetFastingMin: 75,
+      targetFastingMax: 125,
+      targetPostmealMin: 85,
+      targetPostmealMax: 170,
+    });
   });
 });

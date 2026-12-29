@@ -20,7 +20,7 @@ Hosted on Render's free Web Service plan backed by Neon Serverless PostgreSQL. A
 - Interactive trend line and daily average bar charts.
 - Server-side pagination (12 readings per page) and slot filtering.
 - Customizable personal fasting and post-meal target ranges.
-- Redesigned Settings page with synchronized dual-handle range sliders and numeric inputs.
+- Redesigned Settings page with dual-handle range sliders and quick restore defaults.
 - Responsive layouts across desktop, tablet, and mobile viewports.
 
 ## Technology Stack
@@ -116,7 +116,7 @@ You can also run each suite individually with `npm run test:backend` and `npm ru
 Latest verified results:
 
 - Backend (`npm run test:backend`): 5 test files, 29/29 passed
-- Frontend (`npm run test:frontend`): 5 test files, 18/18 passed
+- Frontend (`npm run test:frontend`): 6 test files, 22/22 passed
 - Production build (`npm run build`): passed
 
 ## Security and Data Privacy
