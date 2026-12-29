@@ -244,7 +244,9 @@ describe('Phase 7 Stale-data guard, Retry recovery & Server-side pagination', ()
     );
 
     await screen.findByRole('heading', { name: /Reading history/i });
-    expect(calls.some((c) => c.includes('page=1') && c.includes('limit=12'))).toBe(true);
+    await waitFor(() => {
+      expect(calls.some((c) => c.includes('page=1') && c.includes('limit=12'))).toBe(true);
+    });
 
     await user.selectOptions(screen.getByLabelText(/Time slot/i), 'after_lunch');
     await waitFor(() => {
