@@ -3,6 +3,7 @@ import { AnimatePresence, motion, useMotionValue, useReducedMotion, useSpring } 
 import { Link, useLocation } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, Clock3, LockKeyhole, SlidersHorizontal } from 'lucide-react';
 import { BrandMark } from '../common/BrandMark';
+import { ThemeToggle } from '../common/ThemeToggle';
 
 const DEFAULT_MEDIA = {
   src: '/images/auth-breakfast.jpg',
@@ -171,13 +172,16 @@ export function AuthLayout({ heading, subheading, children, footer, media = DEFA
               <span className="text-sm font-bold tracking-tight">Sweety</span>
             </Link>
 
-            <Link
-              to="/"
-              className="inline-flex min-h-touch items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3.5 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:bg-white/25"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Home</span>
-            </Link>
+            <div className="flex items-center gap-2">
+              <ThemeToggle variant="overlay" />
+              <Link
+                to="/"
+                className="inline-flex min-h-touch items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3.5 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:bg-white/25"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Home</span>
+              </Link>
+            </div>
           </header>
 
           {/* Crisp mobile editorial headline over hero */}
@@ -203,7 +207,8 @@ export function AuthLayout({ heading, subheading, children, footer, media = DEFA
         />
 
         {/* Desktop Minimal Top Header (lg+) */}
-        <header className="relative z-10 hidden w-full items-center justify-end gap-3 px-10 pb-2 pt-[max(1rem,env(safe-area-inset-top))] lg:flex">
+        <header className="relative z-10 hidden w-full items-center justify-end gap-2.5 px-10 pb-2 pt-[max(1rem,env(safe-area-inset-top))] lg:flex">
+          <ThemeToggle />
           <Link
             to="/"
             className="inline-flex min-h-touch items-center gap-2 rounded-full border border-berry-200/70 bg-white px-4 text-sm font-medium text-berry-700 shadow-[0_2px_10px_-6px_rgba(51,16,26,0.18)] transition-all duration-150 hover:border-ruby-200 hover:bg-rosewash-50 hover:text-ruby-700 active:translate-y-px"

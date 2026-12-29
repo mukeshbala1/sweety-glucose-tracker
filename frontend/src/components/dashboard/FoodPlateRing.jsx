@@ -1,10 +1,10 @@
 import { READING_SLOTS } from '../../lib/glucose';
 import { GlucosePourAnimation } from './GlucosePourAnimation';
 
-const RADIUS = 152;
+const RADIUS = 158;
 const CENTER = 180;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
-const GAP = 16;
+const GAP = 22;
 const SEGMENT_LENGTH = (CIRCUMFERENCE - GAP * 4) / 4;
 
 export function FoodPlateRing({ readingsBySlot, onSelectSlot, disabled = false }) {
@@ -12,7 +12,7 @@ export function FoodPlateRing({ readingsBySlot, onSelectSlot, disabled = false }
 
   return (
     <div className="flex flex-col items-center justify-center gap-2.5">
-      <div className="relative flex aspect-square w-full max-w-[260px] items-center justify-center sm:max-w-[276px] lg:max-w-[260px] xl:max-w-[272px]">
+      <div className="relative flex aspect-square w-full max-w-[238px] items-center justify-center sm:max-w-[248px] lg:max-w-[246px]">
         {/* Ambient soft rose + aqua glow */}
         <div
           aria-hidden="true"
@@ -41,8 +41,8 @@ export function FoodPlateRing({ readingsBySlot, onSelectSlot, disabled = false }
                 cy={CENTER}
                 r={RADIUS}
                 fill="none"
-                stroke={isRecorded ? '#C8102E' : '#F3CFD6'}
-                strokeWidth="13"
+                stroke={isRecorded ? '#C8102E' : 'var(--sweety-pending-ring)'}
+                strokeWidth="7.5"
                 strokeLinecap="round"
                 strokeDasharray={`${SEGMENT_LENGTH} ${CIRCUMFERENCE - SEGMENT_LENGTH}`}
                 strokeDashoffset={dashOffset}

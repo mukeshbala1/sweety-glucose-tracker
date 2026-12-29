@@ -57,7 +57,7 @@ export function GlucosePourAnimation({ recordedCount = 0 }) {
       onClick={() => setReplayKey((k) => k + 1)}
       aria-label="Glucose packet pouring into a glass of water. Tap to replay animation."
       title="Tap to replay pour animation"
-      className="group relative z-10 flex aspect-square w-[80%] cursor-pointer items-center justify-center overflow-hidden rounded-full border-4 border-white/95 bg-gradient-to-b from-[#FFFFFF] via-[#FFF6F7] to-[#FCECEF] shadow-[0_22px_44px_-12px_rgba(140,15,42,0.26),inset_0_2px_10px_rgba(255,255,255,0.95)] transition-transform duration-200 hover:scale-[1.015] active:scale-[0.985] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ruby-600"
+      className="sweety-pour-stage group relative z-10 flex aspect-square w-[80%] cursor-pointer items-center justify-center overflow-hidden rounded-full border-4 border-white/95 bg-gradient-to-b from-[#FFFFFF] via-[#FFF6F7] to-[#FCECEF] shadow-[0_22px_44px_-12px_rgba(140,15,42,0.26),inset_0_2px_10px_rgba(255,255,255,0.95)] transition-transform duration-200 hover:scale-[1.015] active:scale-[0.985] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ruby-600"
     >
       {/* Subtle inner glass sheen */}
       <div

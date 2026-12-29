@@ -4,11 +4,21 @@ import { MotionConfig } from 'framer-motion';
 import '@fontsource-variable/manrope';
 import './index.css';
 import App from './App';
+import {
+  ThemeProvider,
+  applyThemeToDocument,
+  readStoredTheme,
+} from './context/ThemeContext';
+
+// Apply saved theme synchronously before first render (CSP-safe — no inline script needed)
+applyThemeToDocument(readStoredTheme());
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <MotionConfig reducedMotion="user">
-      <App />
+      <ThemeProvider>
+        <App />
+      </ThemeProvider>
     </MotionConfig>
   </StrictMode>,
 );

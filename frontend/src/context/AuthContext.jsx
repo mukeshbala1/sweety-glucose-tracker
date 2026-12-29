@@ -12,6 +12,7 @@ export function AuthProvider({ children }) {
   const [sessionNotice, setSessionNotice] = useState(null);
 
   const restoreAttemptedRef = useRef(false);
+  const isMountedRef = useRef(false);
   const logoutInFlightRef = useRef(null);
   const authInFlightRef = useRef(null);
 
@@ -31,38 +32,39 @@ export function AuthProvider({ children }) {
   }, []);
 
   useEffect(() => {
+    isMountedRef.current = true;
+
     // Prevent duplicate /api/auth/me calls inside a single AuthProvider lifecycle
     // (including React StrictMode double-invocation in development).
-    if (restoreAttemptedRef.current) return undefined;
-    restoreAttemptedRef.current = true;
+    if (!restoreAttemptedRef.current) {
+      restoreAttemptedRef.current = true;
 
-    let active = true;
-
-    async function restoreSession() {
-      try {
-        const res = await authApi.me();
-        if (!active) return;
-        const nextUser = res.user || null;
-        setUser(nextUser);
-        if (nextUser) {
-          prefetchRoute('/dashboard');
-        }
-      } catch (error) {
-        if (!active) return;
-        setUser(null);
-        if (error?.code === 'AUTH_TOKEN_EXPIRED') {
-          setSessionNotice('Your session expired. Please sign in again.');
-        }
-      } finally {
-        if (active) {
-          setIsLoading(false);
-        }
-      }
+      authApi
+        .me()
+        .then((res) => {
+          if (!isMountedRef.current) return;
+          const nextUser = res.user || null;
+          setUser(nextUser);
+          if (nextUser) {
+            prefetchRoute('/dashboard');
+          }
+        })
+        .catch((error) => {
+          if (!isMountedRef.current) return;
+          setUser(null);
+          if (error?.code === 'AUTH_TOKEN_EXPIRED') {
+            setSessionNotice('Your session expired. Please sign in again.');
+          }
+        })
+        .finally(() => {
+          if (isMountedRef.current) {
+            setIsLoading(false);
+          }
+        });
     }
 
-    restoreSession();
     return () => {
-      active = false;
+      isMountedRef.current = false;
     };
   }, []);
 

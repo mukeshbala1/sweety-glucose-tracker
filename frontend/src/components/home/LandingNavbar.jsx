@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { BrandMark } from '../common/BrandMark';
+import { ThemeToggle } from '../common/ThemeToggle';
 import { Container } from '../layout/Container';
 
 const NAV_LINKS = [
@@ -60,6 +61,7 @@ export function LandingNavbar() {
 
             {/* Desktop auth actions (single source of Sign in + Get started on page) */}
             <div className="hidden items-center gap-2 md:flex">
+              <ThemeToggle />
               {!isLoading && isAuthenticated ? (
                 <Link
                   to="/dashboard"
@@ -85,21 +87,24 @@ export function LandingNavbar() {
               )}
             </div>
 
-            {/* Mobile hamburger button */}
-            <button
-              type="button"
-              onClick={() => setMenuOpen((prev) => !prev)}
-              aria-expanded={menuOpen}
-              aria-controls="mobile-nav-menu"
-              aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-              className="inline-flex h-touch w-touch min-h-touch min-w-touch items-center justify-center rounded-xl border border-berry-200/70 bg-white text-berry-900 shadow-sm transition-colors hover:bg-rosewash-50 md:hidden"
-            >
-              {menuOpen ? (
-                <X className="h-5 w-5" aria-hidden="true" />
-              ) : (
-                <Menu className="h-5 w-5" aria-hidden="true" />
-              )}
-            </button>
+            {/* Mobile controls */}
+            <div className="flex items-center gap-1.5 md:hidden">
+              <ThemeToggle />
+              <button
+                type="button"
+                onClick={() => setMenuOpen((prev) => !prev)}
+                aria-expanded={menuOpen}
+                aria-controls="mobile-nav-menu"
+                aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+                className="inline-flex h-touch w-touch min-h-touch min-w-touch items-center justify-center rounded-xl border border-berry-200/70 bg-white text-berry-900 shadow-sm transition-colors hover:bg-rosewash-50"
+              >
+                {menuOpen ? (
+                  <X className="h-5 w-5" aria-hidden="true" />
+                ) : (
+                  <Menu className="h-5 w-5" aria-hidden="true" />
+                )}
+              </button>
+            </div>
           </div>
 
           {/* Mobile dropdown menu */}

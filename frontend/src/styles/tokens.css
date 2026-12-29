@@ -40,3 +40,24 @@
   --shadow-report: 0 6px 0 #5c091b, 0 24px 52px -16px rgba(140, 15, 42, 0.48),
     inset 0 1px 0 rgba(255, 220, 227, 0.25);
 }
+
+/* Warm Rose-Espresso Dark Theme */
+html[data-theme='dark'] {
+  color-scheme: dark;
+  --sweety-bg-start: #12080d;
+  --sweety-bg-mid: #1a0c13;
+  --sweety-bg-end: #13090e;
+  --sweety-card-bg: rgba(30, 16, 23, 0.88);
+  --sweety-card-bg-strong: rgba(36, 20, 28, 0.94);
+  --sweety-card-border: rgba(255, 214, 224, 0.12);
+  --sweety-primary: #e12d4b;
+  --sweety-bright: #f04865;
+  --sweety-crimson: #9e1431;
+  --sweety-text: #faf0f3;
+  --sweety-text-secondary: #c9a7b1;
+  --sweety-text-subtle: #9f7984;
+  --sweety-pending-ring: rgba(243, 207, 214, 0.2);
+
+  --shadow-glass: 0 18px 42px -18px rgba(0, 0, 0, 0.65),
+    0 4px 14px -4px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 224, 232, 0.08);
+}

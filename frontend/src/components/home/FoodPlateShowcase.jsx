@@ -14,7 +14,7 @@ export function FoodPlateShowcase() {
       />
 
       {/* Frosted glass circular stage */}
-      <div className="relative flex aspect-square w-full max-w-[300px] items-center justify-center rounded-full border border-white/95 bg-gradient-to-b from-white/80 via-rosewash-50/60 to-rosewash-200/45 shadow-glass backdrop-blur-xl sm:max-w-[360px] lg:max-w-[390px]">
+      <div className="sweety-showcase-stage relative flex aspect-square w-full max-w-[300px] items-center justify-center rounded-full border border-white/95 bg-gradient-to-b from-white/80 via-rosewash-50/60 to-rosewash-200/45 shadow-glass backdrop-blur-xl sm:max-w-[360px] lg:max-w-[390px]">
         {/* Back arc of transparent glass orbit ring */}
         <svg
           aria-hidden="true"

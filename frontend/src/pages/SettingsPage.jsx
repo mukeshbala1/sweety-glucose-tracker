@@ -34,7 +34,7 @@ export function SettingsPage() {
             aria-hidden="true"
             viewBox="0 0 1200 180"
             preserveAspectRatio="none"
-            className="pointer-events-none absolute inset-0 h-full w-full"
+            className="sweety-settings-waves pointer-events-none absolute inset-0 h-full w-full"
           >
             <path
               d="M -40 130 C 160 20, 320 175, 560 95 C 790 20, 990 155, 1240 60 L 1240 190 L -40 190 Z"

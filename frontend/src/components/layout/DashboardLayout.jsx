@@ -17,6 +17,7 @@ import { useSelectedDate } from '../../context/SelectedDateContext';
 import { getInitials } from '../../lib/glucose';
 import { prefetchRoute } from '../../lib/prefetch';
 import { BrandMark } from '../common/BrandMark';
+import { ThemeToggle } from '../common/ThemeToggle';
 import { Container } from './Container';
 
 const NAV_ITEMS = [
@@ -127,6 +128,9 @@ export function DashboardLayout({ children }) {
                     className="min-h-touch bg-transparent text-xs font-semibold text-berry-900 focus:outline-none sm:text-sm"
                   />
                 </label>
+
+                {/* Theme Toggle */}
+                <ThemeToggle />
 
                 {/* User Initials Chip */}
                 <NavLink
